@@ -361,14 +361,23 @@
   .plist span.idle b{flex:none;width:2.4em;font-family:var(--mono);
     font-size:.68em;font-weight:400;letter-spacing:.06em;}
   .figpair{display:flex;gap:18px;width:100%;}
-  .figph{flex:1;height:300px;border:1px solid var(--hair);background:var(--wash);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;}
-  .figph .lb{font-size:13px;letter-spacing:.12em;color:var(--ink2);}
-  .figph .cap{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--sub);}
   .s-title .who b{font-size:17px;letter-spacing:.06em;}
   .s-div .ghost{display:none;}
   .lv{white-space:normal;}
   .duo .col{padding-bottom:18px;}
+  /* p2：两张真实截图整宽并列，文字压成一行，保证图可读 */
+  .p2strip{display:flex;flex-wrap:wrap;gap:8px 22px;margin:2px 0 14px;
+    font-size:15px;color:var(--ink2);letter-spacing:.02em;}
+  .p2strip span{white-space:nowrap;}
+  .p2strip b{color:var(--brand);font-weight:700;}
+  .p2strip i{font-style:normal;font-size:11px;color:var(--sub);}
+  .figwide{gap:20px;align-items:flex-start;}
+  .figcard{flex:1;min-width:0;margin:0;display:flex;flex-direction:column;gap:8px;}
+  .figcard img{width:100%;height:278px;object-fit:contain;object-position:center;
+    background:var(--wash);border:1px solid var(--hair);}
+  .figcard figcaption{font-size:11px;line-height:1.4;color:var(--sub);}
+  .figcard figcaption b{color:var(--ink2);font-weight:700;letter-spacing:.06em;}
+  .p2-problem .foot-hook{margin-top:8px;font-size:19px;}
 </style>
 </head>
 <body>
@@ -453,29 +462,29 @@
   <div class="srcline" data-a>来源：[实测] lldpe_futures_daily.csv（2025，抓取 12-08）｜[公开] 生意社 / 卓创 / 隆众，详见数据与来源说明.md｜[口述] 企业访谈 2026-12-07。期货为参考口径，现货为主口径，不合并。</div>
 </section>
 
-<!-- 04 问题：左侧文字完整，右侧两个空图位（等 S1/S2 截图，不画任何线） -->
-<section class="slide" data-id="p2-problem" data-k="I · 项目背景" data-title="问题">
+<!-- 04 问题：两张用户回传的真实行情截图并排，不自绘任何线 -->
+<section class="slide p2-problem" data-id="p2-problem" data-k="I · 项目背景" data-title="问题">
   <div class="kicker" data-a><span class="n">I</span>问题</div>
   <h1 data-a>波动摆在眼前，决策仍靠 Excel 与经验</h1>
   <div class="rule" data-a></div>
-  <div class="row">
-    <div class="txt">
-      <ul class="ed tight">
-        <li data-a>老板翻网站</li>
-        <li data-a>按 BOM 手算</li>
-        <li data-a>凭感觉猜</li>
-        <li data-a><b>90%</b> 塑料企业采购仍用 Excel <span class="lv">[厂商主张，未独立验证]</span></li>
-      </ul>
-    </div>
-    <div class="fig">
-      <div class="figpair" data-a>
-        <div class="figph"><div class="lb">LDPE 2426H 现货 · 主口径</div><div class="cap">生意社 · 2026-09-11</div></div>
-        <div class="figph"><div class="lb">LLDPE 期货 · 参考口径</div><div class="cap">新浪财经 L0 · 2025</div></div>
-      </div>
-    </div>
+  <div class="p2strip" data-a>
+    <span>老板翻网站</span>
+    <span>按 BOM 手算</span>
+    <span>凭感觉猜</span>
+    <span><b>90%</b> 塑料企业采购仍用 Excel <i>[厂商主张，未独立验证]</i></span>
+  </div>
+  <div class="figpair figwide" data-a>
+    <figure class="figcard">
+      <img data-src="images/S1-ldpe-2426h-20260911.png" alt="生意社 2026-09-11 塑料原料价格曲线对比图，正文含 LDPE(2426H) 9 月 11 日均价 12200 元/吨">
+      <figcaption><b>现货 · 主口径</b>　生意社现货通 2026-09-11｜正文含 LDPE(2426H) 12200 元/吨</figcaption>
+    </figure>
+    <figure class="figcard">
+      <img data-src="images/S2-lldpe-futures-2026.png" alt="新浪财经 塑料 L0 日K 线图，图示 2026 年 1 至 4 月，页面快照 2026-12-15">
+      <figcaption><b>期货 · 参考口径</b>　新浪财经 L0 日K｜快照 2026-12-15、图示 2026/1–4（非 2025 年区间）</figcaption>
+    </figure>
   </div>
   <div class="foot-hook" data-a>买贵了吃掉利润，买早了库存减值 —— 东嘉老板却只能凭经验拍板。</div>
-  <div class="srcline" data-a>来源：[公开] 新浪财经 L0（2025）｜生意社 2026-09-11｜卓创 / 隆众，见 04_交付/数据与来源说明.md｜[厂商主张，未独立验证] 智邦国际 2026-11-03。两图口径并列，不合并为一条曲线。</div>
+  <div class="srcline" data-a>来源：[公开] 生意社 100ppi 2026-09-11｜新浪财经 塑料 L0 日K（截图 2026-12-15）｜卓创 / 隆众见数据与来源说明.md｜[厂商主张，未独立验证] 智邦国际 2026-11-03。两图口径分开，不连成一条曲线。</div>
 </section>
 
 <!-- 05 定位 -->
