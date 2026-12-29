@@ -1,707 +1,2199 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>东嘉原料成本分析智能体 · 现场展示</title>
-<style>
-  /* ============ 设计系统（改主题只动这一段变量） ============ */
-  :root{
-    --paper:#FFFFFF;          /* 暖纸白底 */
-    --ink:#22262B;            /* 墨色正文 */
-    --ink2:#4A525C;           /* 次级正文 */
-    --sub:#8A939E;            /* 弱化文字 */
-    --brand:#1C3A5E;          /* 唯一强调色：学术深靛蓝 */
-    --brand-deep:#12283F;     /* 强调色深阶（隔页渐变用） */
-    --hair:#DDE3EA;           /* 细线 */
-    --wash:#F5F7F9;           /* 灰卡片底 */
-    --brandwash:#EDF2F8;      /* 强调色淡底（换品牌色时同步调） */
-    --serif:"Songti SC","STSongti-SC","Noto Serif SC","Source Han Serif SC",serif;
-    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-    --kai:"Kaiti SC","STKaiti","KaiTi",serif;
-    --mono:"SF Mono","Menlo","JetBrains Mono","Courier New",monospace;
-  }
-  *{margin:0;padding:0;box-sizing:border-box;}
-  html,body{height:100%;overflow:hidden;}
-  body{background:#171310;font-family:var(--sans);color:var(--ink);
-       -webkit-font-smoothing:antialiased;}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17231e">
+  <title>东嘉 PE 采购决策支持系统</title>
+  <style>
+    :root {
+      --ink: #18221e;
+      --ink-2: #40504a;
+      --muted: #718078;
+      --paper: #f1eee5;
+      --paper-2: #e9e5da;
+      --surface: #fffdf7;
+      --surface-2: #f8f5ed;
+      --line: #d8d3c6;
+      --line-strong: #bcb6a7;
+      --forest: #173f35;
+      --forest-2: #23594b;
+      --signal: #d06b2f;
+      --signal-soft: #f8e7da;
+      --green: #247253;
+      --green-soft: #e1f1e8;
+      --amber: #a86813;
+      --amber-soft: #fbefd8;
+      --red: #a23a2d;
+      --red-soft: #f8e3de;
+      --shadow: 0 14px 36px rgba(30, 39, 34, .08);
+      --radius: 18px;
+      --display: "STZhongsong", "Noto Serif SC", "Songti SC", Georgia, serif;
+      --body: "MiSans", "HarmonyOS Sans SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+      --num: "Bahnschrift", "DIN Alternate", "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(rgba(23,63,53,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23,63,53,.025) 1px, transparent 1px),
+        var(--paper);
+      background-size: 28px 28px;
+      font-family: var(--body);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    button, input, select { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    .app-shell { min-height: 100vh; }
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 244px;
+      padding: 28px 20px 22px;
+      display: flex;
+      flex-direction: column;
+      color: #f6f2e8;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(208,107,47,.22), transparent 32%),
+        var(--forest);
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 28px; }
+    .brand-mark {
+      width: 42px; height: 42px; display: grid; place-items: center;
+      border: 1px solid rgba(255,255,255,.38); border-radius: 12px;
+      font: 700 19px var(--display); color: #f3c9ad;
+    }
+    .brand strong { display: block; font: 700 18px var(--display); letter-spacing: .04em; }
+    .brand span { display: block; margin-top: 2px; color: #aabdb6; font-size: 11px; letter-spacing: .09em; }
+    .side-label { padding: 12px 10px 8px; color: #8fa49d; font-size: 11px; letter-spacing: .16em; }
+    .nav { display: grid; gap: 7px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px; min-height: 48px;
+      padding: 10px 12px; border: 1px solid transparent; border-radius: 12px;
+      color: #cdd9d4; text-decoration: none; transition: .18s ease;
+    }
+    .nav-item svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+    .nav-item:hover { background: rgba(255,255,255,.07); color: #fff; }
+    .nav-item.active { color: #fff; background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.13); }
+    .nav-item.active::after { content: ""; width: 5px; height: 5px; border-radius: 50%; margin-left: auto; background: #ef9b65; }
+    .side-foot { margin-top: auto; padding: 16px 8px 0; color: #93a9a2; font-size: 12px; border-top: 1px solid rgba(255,255,255,.1); }
+    .side-foot strong { display: block; color: #e8efe9; font-weight: 600; margin-bottom: 3px; }
+    .workspace { margin-left: 244px; min-height: 100vh; padding: 34px clamp(24px, 4vw, 64px) 64px; }
+    .mobile-top { display: none; }
+    .view { display: none; max-width: 1180px; margin: 0 auto; animation: rise .3s ease both; }
+    .view.active { display: block; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+    .eyebrow { margin: 0 0 5px; color: var(--signal); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 5px; font: 700 clamp(29px, 4vw, 42px)/1.15 var(--display); letter-spacing: -.02em; }
+    .page-head p { margin-bottom: 0; color: var(--muted); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding: 0 18px; border-radius: 11px; border: 1px solid var(--line-strong);
+      color: var(--ink); background: var(--surface); font-weight: 650; text-decoration: none;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(24,34,30,.09); }
+    .btn.primary { color: #fff; background: var(--forest); border-color: var(--forest); }
+    .btn.signal { color: #fff; background: var(--signal); border-color: var(--signal); }
+    .btn.ghost { background: transparent; }
+    .btn.small { min-height: 36px; padding: 0 13px; font-size: 13px; }
+    .btn:disabled { opacity: .55; cursor: wait; transform: none; }
+    .card {
+      background: rgba(255,253,247,.94); border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, var(--shadow);
+    }
+    .section-title { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin: 42px 0 16px; }
+    .section-title h2 { margin: 0; font: 700 24px var(--display); }
+    .section-title span, .section-note { color: var(--muted); font-size: 12px; }
+    .status-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .status-item { display: flex; align-items: center; gap: 11px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,253,247,.78); }
+    .status-dot { width: 9px; height: 9px; flex: 0 0 auto; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 4px var(--amber-soft); }
+    .status-item.ok .status-dot { background: var(--green); box-shadow: 0 0 0 4px var(--green-soft); }
+    .status-item.bad .status-dot { background: var(--red); box-shadow: 0 0 0 4px var(--red-soft); }
+    .status-item b { display: block; font-size: 13px; }
+    .status-item small { display: block; color: var(--muted); }
+    .decision { position: relative; overflow: hidden; padding: clamp(22px, 4vw, 38px); color: #f7f3e9; background: var(--forest); }
+    .decision::after { content: ""; position: absolute; width: 260px; height: 260px; right: -95px; top: -115px; border: 1px solid rgba(255,255,255,.13); border-radius: 50%; box-shadow: 0 0 0 38px rgba(255,255,255,.025), 0 0 0 76px rgba(255,255,255,.018); }
+    .decision.blocked { color: var(--ink); background: #fff8e9; border-color: #e7c687; }
+    .decision-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1.35fr .65fr; gap: 28px; align-items: end; }
+    .decision h2 { margin: 8px 0 5px; font: 700 clamp(31px, 4.6vw, 52px)/1.1 var(--display); }
+    .decision.blocked h2 { color: #7c4b11; }
+    .decision .lead { max-width: 690px; margin-bottom: 0; color: #c7d6d0; }
+    .decision.blocked .lead { color: #705b42; }
+    .decision-label { color: #efad7e; font-size: 12px; font-weight: 700; letter-spacing: .13em; }
+    .decision.blocked .decision-label { color: #a86813; }
+    .decision-amount { text-align: right; }
+    .decision-amount strong { display: block; font: 700 clamp(38px, 6vw, 68px)/1 var(--num); }
+    .decision-amount span { color: #b5c9c2; font-size: 13px; }
+    .decision-amount small { display: block; margin-top: 8px; color: #95ada4; font-size: 11px; }
+    .decision.blocked .decision-amount strong { color: #7c4b11; }
+    .decision.blocked .decision-amount span { color: #705b42; }
+    .decision-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 25px; }
+    .decision .btn { border-color: rgba(255,255,255,.25); }
+    .decision .btn.primary { color: var(--forest); background: #fff9ea; border-color: #fff9ea; }
+    .decision.blocked .btn.primary { color: #fff; background: #8b5414; border-color: #8b5414; }
+    .missing-list { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; color: #705b42; }
+    .missing-list li { display: flex; gap: 9px; }
+    .missing-list li::before { content: "—"; color: var(--amber); }
+    .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .metric { padding: 18px; min-height: 142px; }
+    .metric .label { color: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: .05em; }
+    .metric .value { margin: 11px 0 5px; font: 700 clamp(25px, 3vw, 35px)/1.1 var(--num); letter-spacing: -.02em; }
+    .metric .unit { margin-left: 3px; color: var(--muted); font: 500 12px var(--body); }
+    .metric .sub { color: var(--ink-2); font-size: 12px; }
+    .metric.accent { background: var(--green-soft); border-color: #c4dfd1; }
+    .metric.warn { background: var(--amber-soft); border-color: #ead2a3; }
+    .two-col { display: grid; grid-template-columns: 1.05fr .95fr; gap: 16px; }
+    .panel { padding: clamp(19px, 3vw, 27px); }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+    .panel-head h3 { margin: 0; font: 700 19px var(--display); }
+    .panel-head p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .badge { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .badge.low, .badge.ok { color: #17543c; background: var(--green-soft); }
+    .badge.mid { color: #68470c; background: var(--amber-soft); }
+    .badge.high, .badge.bad { color: #862c21; background: var(--red-soft); }
+    .badge.neutral { color: var(--ink-2); background: var(--paper-2); }
+    .data-table-wrap { overflow-x: auto; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .data-table th { padding: 9px 10px; color: var(--muted); font-size: 11px; letter-spacing: .05em; text-align: left; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+    .data-table td { padding: 13px 10px; vertical-align: top; border-bottom: 1px solid #e7e2d7; }
+    .data-table tr:last-child td { border-bottom: 0; }
+    .data-table td strong { font-family: var(--num); font-size: 15px; }
+    .data-table .role { color: var(--ink-2); }
+    .rec-actions { display: flex; gap: 6px; white-space: nowrap; }
+    .btn.ghost.danger { color: var(--red); border-color: rgba(178,58,46,.35); }
+    .edit-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .edit-note { margin: 12px 0 0; padding: 11px 13px; border-left: 3px solid var(--signal); border-radius: 9px; background: var(--signal-soft); color: #74411f; font-size: 12.5px; line-height: 1.55; }
+    .signal-box { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 15px 18px; margin-top: 14px; border: 1px dashed var(--line-strong); border-radius: 13px; background: rgba(255,253,247,.6); }
+    .signal-box b { font-size: 14px; }
+    .signal-box p { margin: 0; color: var(--ink-2); font-size: 13px; }
+    .chart-wrap { width: 100%; padding: 8px 0 0; }
+    .chart-wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .chart-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 20px 0 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface-2); }
+    .chart-toolbar-title span { display: block; color: var(--signal); font-size: 10px; font-weight: 750; letter-spacing: .13em; }
+    .chart-toolbar-title strong { display: block; margin-top: 1px; font: 700 17px var(--display); }
+    .chart-toolbar-title small { display: block; color: var(--muted); font: 500 11px var(--num); }
+    .chart-controls { display: flex; align-items: flex-end; flex-direction: column; gap: 7px; }
+    .range-switch { display: inline-flex; max-width: 100%; gap: 4px; padding: 4px; overflow-x: auto; border: 1px solid var(--line-strong); border-radius: 11px; background: #ebe7dd; }
+    .range-btn { min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; color: var(--ink-2); background: transparent; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .range-btn:hover { color: var(--forest); background: rgba(255,255,255,.55); }
+    .range-btn.active { color: #fff; background: var(--forest); box-shadow: 0 4px 11px rgba(23,63,53,.22); }
+    .granularity { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+    .granularity > span { padding: 0 6px; color: var(--muted); font-size: 11px; }
+    .granularity-btn { min-height: 30px; padding: 0 12px; border: 0; border-radius: 6px; color: var(--ink-2); background: transparent; font-size: 12px; font-weight: 700; }
+    .granularity-btn.active { color: var(--forest); background: var(--green-soft); }
+    .chart-stage { position: relative; }
+    .chart-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-chart .75s .08s ease-out forwards; }
+    @keyframes draw-chart { to { stroke-dashoffset: 0; } }
+    .chart-tip { position: absolute; z-index: 3; min-width: 142px; padding: 9px 11px; border-radius: 10px; color: #fff; background: rgba(23,35,30,.94); box-shadow: 0 8px 24px rgba(0,0,0,.2); pointer-events: none; opacity: 0; transform: translate(-50%,-115%); transition: opacity .12s ease; }
+    .chart-tip.show { opacity: 1; }
+    .chart-tip b { display: block; font: 700 18px var(--num); }
+    .chart-tip span { display: block; color: #bdccc6; font-size: 11px; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 12px 18px; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .chart-legend i { width: 14px; height: 3px; border-radius: 2px; background: var(--forest-2); }
+    .chart-legend .high { background: #d9a097; }
+    .chart-legend .low { background: #a8d2bd; }
+    .range-stats { margin-top: 16px; }
+    .range-stats .fact span { color: var(--muted); }
+    .range-stats .fact strong { font: 700 17px var(--num); }
+    .range-stats .fact small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; }
+    .recent-panel { margin-top: 4px; }
+    .recent-list { display: grid; gap: 0; }
+    .recent-row { display: grid; grid-template-columns: 1.1fr 1fr .8fr; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+    .recent-row:last-child { border-bottom: 0; }
+    .recent-row span { color: var(--muted); font-size: 12px; }
+    .recent-row strong { font: 650 16px var(--num); }
+    .recent-row em { justify-self: end; font: 650 12px var(--num); font-style: normal; }
+    .up { color: var(--red); }
+    .down { color: var(--green); }
+    .market-hero { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: end; }
+    .market-price { margin: 2px 0 0; font: 700 clamp(39px, 6vw, 64px)/1 var(--num); }
+    .market-price span { color: var(--muted); font: 500 14px var(--body); }
+    .market-meta { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+    .fact-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 21px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
+    .fact { padding: 12px; background: var(--surface-2); }
+    .fact span { display: block; color: var(--muted); font-size: 11px; }
+    .fact strong { display: block; margin-top: 3px; font-size: 13px; }
+    .futures-card { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; }
+    .futures-card h3 { margin-bottom: 3px; }
+    .futures-value { font: 700 31px var(--num); text-align: right; }
+    .futures-value span { display: block; color: var(--muted); font: 500 12px var(--body); }
+    .cost-focus { padding: clamp(23px, 4vw, 38px); }
+    .cost-total { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; margin-bottom: 26px; }
+    .cost-total h2 { margin: 3px 0 0; font: 700 clamp(40px, 6vw, 66px)/1 var(--num); }
+    .cost-total h2 span { color: var(--muted); font: 500 14px var(--body); }
+    .margin-box { padding: 12px 16px; border-radius: 12px; background: var(--green-soft); text-align: right; }
+    .margin-box.negative { background: var(--red-soft); }
+    .margin-box span { display: block; color: var(--muted); font-size: 11px; }
+    .margin-box strong { font: 700 26px var(--num); }
+    .stack { display: flex; height: 13px; overflow: hidden; border-radius: 99px; background: var(--paper-2); margin-bottom: 17px; }
+    .stack i { display: block; min-width: 2px; }
+    .seg-pe { background: var(--forest-2); }
+    .seg-paper { background: #d3934e; }
+    .seg-fee { background: #bb8e81; }
+    .breakdown { display: grid; gap: 10px; }
+    .break-row { display: grid; grid-template-columns: 13px 1fr auto; gap: 10px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .break-row:last-child { border-bottom: 0; }
+    .swatch { width: 9px; height: 9px; border-radius: 3px; }
+    .break-row b { display: block; font-size: 13px; }
+    .break-row small { color: var(--muted); }
+    .break-row strong { font: 650 17px var(--num); }
+    .notice { display: flex; gap: 11px; padding: 12px 14px; border-radius: 11px; color: var(--ink-2); background: var(--paper-2); font-size: 13px; }
+    .notice.warn { color: #764b14; background: var(--amber-soft); }
+    .notice.ok { color: #17543c; background: var(--green-soft); }
+    .notice b { white-space: nowrap; }
+    .quote-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin: 16px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
+    .quote-summary div { padding: 12px; background: var(--surface-2); }
+    .quote-summary span { display: block; color: var(--muted); font-size: 11px; }
+    .quote-summary strong { display: block; margin-top: 2px; font-size: 13px; }
+    .form-card { padding: clamp(19px, 3vw, 27px); scroll-margin-top: 20px; }
+    .form-card + .form-card { margin-top: 15px; }
+    .form-card .panel-head { margin-bottom: 10px; }
+    .history-card { padding: clamp(19px, 3vw, 27px); margin-bottom: 15px; }
+    .history-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .register-hub { margin: 15px 0; padding: clamp(18px, 3vw, 26px); border: 1px solid rgba(23,63,53,.16); border-radius: var(--radius); background: linear-gradient(135deg, #f5f2e8 0%, #edf3ec 100%); box-shadow: 0 12px 30px rgba(30,39,34,.06); }
+    .register-hub-head { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 15px; }
+    .register-hub-head h2 { margin: 2px 0 3px; font: 700 clamp(22px, 3vw, 29px) var(--display); color: var(--forest); }
+    .register-hub-head p { margin: 0; color: var(--muted); font-size: 12px; }
+    .register-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .register-tile { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 11px; min-height: 126px; padding: 15px 14px 13px; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); background: rgba(255,253,247,.92); box-shadow: 0 4px 12px rgba(30,39,34,.05); cursor: pointer; text-align: left; font-family: var(--body); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+    .register-tile:hover, .register-tile:focus-visible { transform: translateY(-2px); border-color: var(--forest-2); box-shadow: 0 12px 25px rgba(23,63,53,.13); }
+    .register-tile:focus-visible { outline: 3px solid rgba(208,107,47,.25); outline-offset: 2px; }
+    .entry-index { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 10px; color: #f8d6bd; background: var(--forest); font: 700 12px var(--num); }
+    .entry-copy { min-width: 0; }
+    .entry-kicker { display: block; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .08em; }
+    .register-tile h3 { margin: 2px 0 8px; font: 700 17px var(--display); }
+    .entry-status { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.35; }
+    .entry-status::before { content: ""; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: #aeb8b4; }
+    .entry-status.ok { color: #17543c; }
+    .entry-status.ok::before { background: var(--green); }
+    .entry-status.wait { color: #8a5a16; }
+    .entry-status.wait::before { background: #d18a2d; }
+    .entry-arrow { position: absolute; right: 13px; bottom: 10px; color: #81948d; font: 700 16px var(--num); }
+    .data-overview { padding: 0; margin: 0 0 15px; overflow: hidden; }
+    .data-overview summary, .history-disclosure > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 19px; color: var(--forest); cursor: pointer; font-weight: 700; list-style: none; }
+    .data-overview summary::-webkit-details-marker, .history-disclosure > summary::-webkit-details-marker { display: none; }
+    .data-overview summary::after, .history-disclosure > summary::after { content: "展开"; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .data-overview[open] summary::after, .history-disclosure[open] > summary::after { content: "收起"; }
+    .data-overview summary { min-height: 52px; }
+    .data-overview #stock-overview { padding: 0 15px 15px; }
+    .history-card { margin-top: 15px; }
+    .history-disclosure > summary { padding: 0; }
+    .history-disclosure > summary span { display: grid; gap: 2px; }
+    .history-disclosure > summary small { color: var(--signal); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+    .history-disclosure > summary strong { font: 700 18px var(--display); }
+    .history-disclosure-body { margin-top: 14px; padding-top: 2px; border-top: 1px solid var(--line); }
+    #quote-section { border-top: 3px solid var(--signal); }
+    #daily-close-section { border-top: 3px solid var(--forest-2); }
+    #observation-section { border-top: 3px solid #d3934e; }
+    .history-block + .history-block { margin-top: 22px; }
+    .history-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .history-head h3 { margin: 0; font: 700 16px var(--display); }
+    .empty-record { padding: 17px; border: 1px dashed var(--line-strong); border-radius: 11px; color: var(--muted); background: var(--surface-2); text-align: center; font-size: 13px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 17px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { display: block; margin-bottom: 6px; color: var(--ink-2); font-size: 12px; font-weight: 650; }
+    .field input, .field select {
+      width: 100%; min-height: 46px; padding: 9px 11px; border: 1px solid var(--line-strong);
+      border-radius: 9px; color: var(--ink); background: #fffefa; outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--forest-2); box-shadow: 0 0 0 3px rgba(35,89,75,.12); }
+    .field small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .checks { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 15px 0 5px; }
+    .check { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); font-size: 13px; }
+    .check input { width: 17px; height: 17px; accent-color: var(--forest); }
+    .form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+    .form-message { min-height: 20px; color: var(--muted); font-size: 12px; }
+    .tap-fieldset { min-width: 0; margin: 17px 0 0; padding: 0; border: 0; }
+    .tap-fieldset legend { margin-bottom: 7px; color: var(--ink-2); font-size: 12px; font-weight: 650; }
+    .tap-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; }
+    .tap-option { position: relative; display: block; }
+    .tap-option input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .tap-option span { display: flex; min-height: 43px; align-items: center; justify-content: center; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 9px; color: var(--ink-2); background: #fffefa; cursor: pointer; text-align: center; font-size: 13px; }
+    .tap-option input:checked + span { border-color: var(--forest-2); color: var(--forest); background: var(--green-soft); box-shadow: 0 0 0 2px rgba(35,89,75,.10); font-weight: 700; }
+    .tap-option input:focus-visible + span { outline: 3px solid rgba(208,107,47,.32); outline-offset: 2px; }
+    .observation-note { margin-top: 16px; }
+    .form-message.error { color: var(--red); }
+    .form-message.ok { color: var(--green); }
+    .preview { margin-top: 15px; }
+    .preview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .preview-grid div { padding: 10px; border-radius: 10px; background: var(--surface-2); }
+    .preview-grid span { display: block; color: var(--muted); font-size: 11px; }
+    .preview-grid strong { font: 650 18px var(--num); }
+    details.baseline { margin-top: 15px; padding: 0 clamp(19px, 3vw, 27px); }
+    details.baseline summary { padding: 19px 0; cursor: pointer; font-weight: 700; }
+    details.baseline[open] { padding-bottom: 24px; }
+    .help-side {
+      display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; margin-top: 12px;
+      padding: 0 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 12px; color: #edf3ef;
+      background: rgba(255,255,255,.06); font-weight: 650; text-align: left;
+    }
+    .help-side:hover { background: rgba(255,255,255,.12); }
+    .help-side i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--forest); background: #f2c29e; font: 800 14px var(--num); font-style: normal; }
+    .mobile-help { display: none; }
+    .logout-link { display: block; margin-top: 8px; padding: 7px 12px; border-radius: 10px; color: #9fb2ab; font-size: 12px; font-weight: 600; text-align: center; text-decoration: none; }
+    .logout-link:hover { color: #f7f3e9; background: rgba(255,255,255,.06); }
+    a.mobile-help { text-decoration: none; }
+    .help-dialog {
+      width: min(620px, calc(100vw - 28px)); max-height: min(760px, calc(100vh - 32px)); padding: 0;
+      overflow: hidden; border: 1px solid var(--line-strong); border-radius: 20px; color: var(--ink);
+      background: var(--surface); box-shadow: 0 28px 80px rgba(13,25,20,.32);
+    }
+    .help-dialog::backdrop { background: rgba(15,27,22,.55); backdrop-filter: blur(3px); }
+    .help-dialog-inner { overflow-y: auto; max-height: inherit; padding: 26px; }
+    .help-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 12px; }
+    .help-head h2 { margin: 0; font: 700 27px var(--display); }
+    .help-head p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .dialog-close { width: 38px; height: 38px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 50%; color: var(--ink-2); background: var(--surface-2); font-size: 21px; line-height: 1; }
+    .help-intro { padding: 13px 15px; margin: 14px 0; border-left: 3px solid var(--signal); border-radius: 9px; background: var(--signal-soft); color: #74411f; font-size: 13px; }
+    .help-actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 16px 0 20px; }
+    .help-faq { display: grid; gap: 8px; }
+    .help-faq details { border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); }
+    .help-faq summary { padding: 12px 14px; cursor: pointer; font-size: 13px; font-weight: 700; }
+    .help-faq p { margin: 0; padding: 0 14px 13px; color: var(--ink-2); font-size: 13px; }
+    .tour-blocker { position: fixed; z-index: 1000; inset: 0; background: rgba(12,22,18,.76); backdrop-filter: blur(2px); }
+    .tour-spot {
+      position: fixed; z-index: 1001; pointer-events: none; border: 2px solid var(--signal); border-radius: 16px;
+      box-shadow: 0 0 0 3px rgba(255,248,238,.88), 0 0 0 9999px rgba(12,22,18,.69);
+      transition: left .22s ease, top .22s ease, width .22s ease, height .22s ease;
+    }
+    .tour-card {
+      position: fixed; z-index: 1002; left: 50%; top: 50%; transform: translate(-50%,-50%);
+      width: min(500px, calc(100vw - 28px)); max-height: calc(100vh - 28px); overflow-y: auto; padding: 24px;
+      color: #f8f4ea; background: #17231e; border: 1px solid rgba(255,255,255,.13); border-radius: 17px;
+      box-shadow: 0 22px 60px rgba(0,0,0,.36);
+    }
+    .tour-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
+    .tour-count { color: #efad7e; font: 750 11px var(--num); letter-spacing: .1em; }
+    .tour-skip { border: 0; color: #b9c8c2; background: none; font-size: 12px; }
+    .tour-card h3 { margin: 0 0 7px; font: 700 22px var(--display); }
+    .tour-card p { margin: 0; color: #c8d5d0; font-size: 13px; line-height: 1.7; }
+    .tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 17px; }
+    .tour-dots { display: flex; gap: 5px; }
+    .tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.23); }
+    .tour-dots i.active { width: 20px; border-radius: 99px; background: #ef9b65; }
+    .tour-buttons { display: flex; gap: 7px; }
+    .tour-btn { min-height: 38px; padding: 0 13px; border: 1px solid rgba(255,255,255,.25); border-radius: 9px; color: #f7f3ea; background: transparent; font-weight: 700; font-size: 12px; }
+    .tour-btn.next { color: #17231e; background: #f3c09d; border-color: #f3c09d; }
+    .tour-btn:disabled { opacity: .35; }
+    .game-progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 13px 0 20px; }
+    .game-progress i { height: 5px; border-radius: 99px; background: rgba(255,255,255,.15); }
+    .game-progress i.done { background: #88c6a9; }
+    .game-progress i.active { background: #ef9b65; }
+    .game-explain { margin-top: 13px !important; padding: 11px 13px; border-left: 2px solid #ef9b65; border-radius: 8px; color: #e2ebe7 !important; background: rgba(255,255,255,.06); }
+    .game-field { margin-top: 17px; }
+    .game-field label { display: block; margin-bottom: 7px; color: #d9e4df; font-size: 12px; font-weight: 700; }
+    .game-input-row { display: flex; align-items: stretch; overflow: hidden; border: 1px solid rgba(255,255,255,.25); border-radius: 11px; background: #fffdf7; }
+    .game-input-row input { flex: 1; min-width: 0; min-height: 52px; padding: 0 14px; border: 0; outline: 0; color: var(--ink); background: transparent; font: 700 22px var(--num); }
+    .game-input-row span { display: flex; align-items: center; padding: 0 14px; color: var(--muted); background: var(--paper-2); font-size: 12px; font-weight: 650; }
+    .game-hint { margin-top: 6px !important; color: #9fb2ab !important; font-size: 11px !important; }
+    .game-error { min-height: 20px; margin-top: 8px; color: #ffb5aa; font-size: 12px; }
+    .game-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 17px; }
+    .game-primary { min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; color: #17231e; background: #f3c09d; font-weight: 800; }
+    .game-primary:disabled { opacity: .55; cursor: wait; }
+    .game-secondary { min-height: 42px; padding: 0 14px; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; color: #f4f1e9; background: transparent; font-weight: 700; }
+    .game-summary { display: grid; gap: 8px; margin-top: 15px; }
+    .game-summary div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 13px; border-radius: 9px; background: rgba(255,255,255,.07); }
+    .game-summary span { color: #b7c7c1; font-size: 12px; }
+    .game-summary strong { font: 650 14px var(--num); }
+    .practice-card { margin-top: 15px; padding: 18px; border-radius: 14px; color: var(--ink); background: #fff8ea; }
+    .practice-card .result-label { color: #9b541d; font-size: 11px; font-weight: 800; letter-spacing: .1em; }
+    .practice-card h4 { margin: 4px 0 3px; font: 700 29px var(--display); }
+    .practice-card .result-qty { margin-bottom: 12px; color: #7c4b11; font: 700 23px var(--num); }
+    .practice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0; }
+    .practice-grid div { padding: 9px; border-radius: 8px; background: rgba(124,75,17,.08); }
+    .practice-grid span { display: block; color: #8a6a48; font-size: 10px; }
+    .practice-grid strong { display: block; font: 700 17px var(--num); }
+    .practice-card p { margin: 0; color: #705b42; font-size: 12px; }
+    .live-mask { position: fixed; z-index: 2000; background: rgba(8,18,14,.8); pointer-events: auto; }
+    .live-spot {
+      position: fixed; z-index: 2001; pointer-events: none; border: 3px solid #ff9a52; border-radius: 14px;
+      box-shadow: 0 0 0 3px rgba(255,248,238,.95), 0 0 0 8px rgba(255,154,82,.38), 0 14px 34px rgba(0,0,0,.3);
+      transition: left .2s ease, top .2s ease, width .2s ease, height .2s ease; animation: livePulse 2.2s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(255,248,238,.95), 0 0 0 8px rgba(255,154,82,.4), 0 14px 34px rgba(0,0,0,.3); }
+      50% { box-shadow: 0 0 0 3px rgba(255,248,238,.95), 0 0 0 17px rgba(255,154,82,.12), 0 14px 34px rgba(0,0,0,.3); }
+    }
+    .live-flag {
+      position: absolute; left: -3px; top: -17px; display: inline-flex; align-items: center; gap: 6px; max-width: 280px;
+      padding: 3px 10px; border-radius: 99px; color: #17231e; background: #ffb27a; font: 800 11px/1.6 var(--num);
+      letter-spacing: .04em; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.24);
+    }
+    .live-flag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #a63f0b; }
+    .live-arrow { position: fixed; z-index: 2004; width: 14px; height: 14px; background: #17231e; transform: rotate(45deg); pointer-events: none; }
+    .live-arrow[data-place="below"] { border-left: 1px solid rgba(255,255,255,.16); border-top: 1px solid rgba(255,255,255,.16); }
+    .live-arrow[data-place="above"] { border-right: 1px solid rgba(255,255,255,.16); border-bottom: 1px solid rgba(255,255,255,.16); }
+    .live-arrow[data-place="right"] { border-left: 1px solid rgba(255,255,255,.16); border-bottom: 1px solid rgba(255,255,255,.16); }
+    .live-arrow[data-place="left"] { border-right: 1px solid rgba(255,255,255,.16); border-top: 1px solid rgba(255,255,255,.16); }
+    .live-action-hint { color: #ffbd8d; font-size: 12px; font-weight: 700; line-height: 1.5; text-align: right; }
+    .live-tip {
+      position: fixed; z-index: 2004; width: min(390px, calc(100vw - 28px)); max-height: calc(100vh - 28px); overflow-y: auto;
+      padding: 19px; color: #f8f4ea; background: #17231e; border: 1px solid rgba(255,255,255,.14); border-radius: 16px;
+      box-shadow: 0 22px 60px rgba(0,0,0,.38);
+    }
+    .live-tip h3 { margin: 0 0 7px; font: 700 21px var(--display); }
+    .live-tip p { margin: 0; color: #c8d5d0; font-size: 13px; line-height: 1.65; }
+    .live-tip .game-error { margin-bottom: 0; }
+    .live-progress { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: #efad7e; font: 750 11px var(--num); letter-spacing: .07em; }
+    .live-progress i { height: 4px; flex: 1; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.16); }
+    .live-progress i::after { content: ""; display: block; width: var(--progress,0%); height: 100%; background: #ef9b65; }
+    .live-sidebar { display: none; }
+    .guide-active .sidebar { z-index: 2003; }
+    .guide-active .sidebar > .nav, .guide-active .sidebar > .help-side, .guide-active .sidebar > .side-foot, .guide-active .sidebar > .logout-link { display: none; }
+    .guide-active .live-sidebar { display: flex; flex: 1; flex-direction: column; padding: 4px 4px 0; }
+    .live-sidebar .side-kicker { margin: 0 0 4px; color: #efad7e; font-size: 10px; font-weight: 800; letter-spacing: .15em; }
+    .live-sidebar h2 { margin: 0 0 20px; color: #f7f3e9; font: 700 23px var(--display); }
+    .live-stages { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+    .live-stage { display: grid; grid-template-columns: 28px 1fr; gap: 9px; align-items: center; padding: 11px 9px; border: 1px solid transparent; border-radius: 11px; color: #8fa59d; }
+    .live-stage .num { display: grid; place-items: center; width: 25px; height: 25px; border: 1px solid rgba(255,255,255,.18); border-radius: 50%; font: 700 11px var(--num); }
+    .live-stage small { display: block; font-size: 10px; }
+    .live-stage strong { display: block; margin-top: 1px; font-size: 12px; }
+    .live-stage.done { color: #aad0bf; }
+    .live-stage.done .num { color: #173f35; background: #8bc7aa; border-color: #8bc7aa; }
+    .live-stage.active { color: #fff; background: rgba(255,255,255,.11); border-color: rgba(255,255,255,.13); }
+    .live-stage.active .num { color: #17231e; background: #ef9b65; border-color: #ef9b65; }
+    .live-sidebar-note { margin-top: auto; padding: 14px 8px 0; border-top: 1px solid rgba(255,255,255,.1); color: #9fb2ab; font-size: 11px; }
+    .mobile-live-guide { display: none; }
+    .toast {
+      position: fixed; right: 24px; bottom: 24px; z-index: 50; max-width: min(390px, calc(100vw - 32px));
+      padding: 13px 17px; color: #fff; background: var(--forest); border-radius: 12px; box-shadow: 0 15px 40px rgba(0,0,0,.22);
+      opacity: 0; transform: translateY(12px); pointer-events: none; transition: .22s ease;
+    }
+    .toast.show { opacity: 1; transform: none; }
+    .toast.error { background: var(--red); }
+    .error-bar { display: none; margin-bottom: 15px; padding: 12px 15px; border: 1px solid #e1b3aa; border-radius: 11px; color: #822f25; background: var(--red-soft); }
+    .loading { padding: 36px; text-align: center; color: var(--muted); }
+    .mobile-nav { display: none; }
+    .footer-note { margin-top: 24px; color: var(--muted); font-size: 11px; text-align: right; }
+    @media (max-width: 1020px) {
+      .metric-grid, .fact-grid { grid-template-columns: repeat(2, 1fr); }
+      .decision-grid { grid-template-columns: 1fr; }
+      .decision-amount { text-align: left; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 820px) {
+      body { padding-bottom: 78px; }
+      .sidebar { display: none; }
+      .workspace { margin-left: 0; padding: 18px 14px 36px; }
+      .mobile-top { display: flex; align-items: center; justify-content: space-between; max-width: 1180px; margin: 0 auto 18px; padding: 2px 2px 10px; border-bottom: 1px solid var(--line); }
+      .mobile-brand { display: flex; align-items: center; gap: 9px; font: 700 17px var(--display); }
+      .mobile-brand i { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 8px; color: #f3c9ad; background: var(--forest); font-style: normal; }
+      .mobile-top time { color: var(--muted); font: 600 12px var(--num); }
+      .mobile-top-right { display: flex; align-items: center; gap: 9px; }
+      .mobile-help { display: inline-flex; align-items: center; min-height: 34px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 99px; color: var(--forest); background: var(--surface); font-size: 12px; font-weight: 700; }
+      .page-head { align-items: flex-start; margin-bottom: 18px; }
+      .page-head .btn { flex: 0 0 auto; }
+      .status-strip { grid-template-columns: 1fr; gap: 7px; }
+      .status-item { padding: 9px 12px; }
+      .decision { padding: 23px 19px; }
+      .decision h2 { font-size: 35px; }
+      .metric-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .register-grid { grid-template-columns: 1fr 1fr; }
+      .register-tile { min-height: 132px; }
+      .register-hub-head { align-items: flex-start; }
+      .metric { min-height: 127px; padding: 15px; }
+      .metric .value { font-size: 27px; }
+      .market-hero, .cost-total { grid-template-columns: 1fr; align-items: start; }
+      .market-meta { justify-content: flex-start; }
+      .margin-box { text-align: left; }
+      .futures-card { grid-template-columns: 1fr; }
+      .futures-value { text-align: left; }
+      .quote-summary, .preview-grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .register-grid { gap: 8px; }
+      .register-tile { padding: 13px 12px; }
+      .register-tile h3 { font-size: 16px; }
+      .toast { right: 16px; bottom: 88px; left: 16px; max-width: none; }
+      .tour-card { left: 14px; right: 14px; top: auto; bottom: 14px; width: auto; transform: none; max-height: calc(100vh - 28px); }
+      .practice-grid { grid-template-columns: 1fr 1fr; }
+      .live-tip { left: 14px; right: 14px; top: auto; bottom: 14px; width: auto; max-height: 44vh; }
+      .guide-active .mobile-top { display: none; }
+      .mobile-live-guide { position: fixed; z-index: 2003; left: 12px; right: 12px; top: 10px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.14); border-radius: 13px; color: #f7f3e9; background: #17231e; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+      .mobile-live-guide.show { display: block; }
+      .mobile-live-guide small { color: #efad7e; font-size: 10px; font-weight: 800; letter-spacing: .1em; }
+      .mobile-live-guide strong { display: block; margin-top: 2px; font: 700 15px var(--display); }
+      .mobile-stage-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px; margin-top: 8px; }
+      .mobile-stage-row i { height: 4px; border-radius: 99px; background: rgba(255,255,255,.16); }
+      .mobile-stage-row i.done { background: #8bc7aa; }
+      .mobile-stage-row i.active { background: #ef9b65; }
+      .mobile-nav {
+        position: fixed; z-index: 30; left: 10px; right: 10px; bottom: max(9px, env(safe-area-inset-bottom));
+        display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px; border: 1px solid rgba(255,255,255,.09);
+        border-radius: 18px; background: rgba(23,35,30,.96); box-shadow: 0 14px 38px rgba(0,0,0,.25); backdrop-filter: blur(14px);
+      }
+      .mobile-nav a { display: grid; place-items: center; gap: 3px; min-height: 52px; border-radius: 12px; color: #aebdb7; text-decoration: none; font-size: 10px; }
+      .mobile-nav svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+      .mobile-nav a.active { color: #fff; background: rgba(255,255,255,.11); }
+    }
+    @media (max-width: 520px) {
+      .page-head h1 { font-size: 31px; }
+      .page-head p { font-size: 12px; }
+      .metric-grid { grid-template-columns: 1fr 1fr; }
+      .register-grid { grid-template-columns: 1fr; }
+      .register-tile { min-height: 92px; align-items: center; }
+      .register-tile h3 { margin-bottom: 5px; }
+      .metric .label { font-size: 11px; }
+      .metric .value { font-size: 24px; }
+      .fact-grid { grid-template-columns: 1fr 1fr; }
+      .signal-box { grid-template-columns: 1fr; }
+      .panel { padding: 18px 15px; }
+      .data-table { min-width: 640px; }
+      .chart-toolbar { align-items: flex-start; flex-direction: column; }
+      .chart-controls { align-items: flex-start; }
+      .range-switch { max-width: 100%; }
+      .range-btn { padding: 0 9px; }
+    }
+    /* ============================================================
+       数据登记子分区 · Data Entry Tabs
+       ============================================================ */
+    .data-tabs {
+      display: flex;
+      gap: 5px;
+      margin: 2px 0 22px;
+      padding: 5px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface-2);
+    }
+    .data-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 0 17px;
+      border: 0;
+      border-radius: 10px;
+      color: var(--ink-2);
+      background: transparent;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color .18s ease, background .18s ease, box-shadow .18s ease;
+    }
+    .data-tab::before {
+      content: "";
+      flex: none;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: .45;
+    }
+    .data-tab:hover { color: var(--forest); background: rgba(255,255,255,.62); }
+    .data-tab.active { color: #fff; background: var(--forest); box-shadow: 0 4px 12px rgba(23,63,53,.22); }
+    .data-tab.active::before { background: #ef9b65; opacity: 1; }
 
-  /* ============ 舞台：固定 1280×720（16:9），等比缩放 ============ */
-  /* 磨砂渐变极简底：一角极淡品牌色晕光 + 对角中性阴影，不与表格线打架 */
-  #stage{position:absolute;top:50%;left:50%;width:1280px;height:720px;
-         transform:translate(-50%,-50%);
-         background:var(--paper);
-         box-shadow:0 30px 90px rgba(0,0,0,.55);}
+    /* 数据登记表单：分区色标，报价 / 日结 / 观察一眼可辨 */
+    #view-data .form-card .panel-head h3 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #view-data .form-card .panel-head h3::before {
+      content: "";
+      flex: none;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--signal);
+    }
+    #daily-close-section .panel-head h3::before { background: var(--forest-2); }
+    #observation-section .panel-head h3::before { background: #d3934e; }
+    #view-data .form-card { transition: box-shadow .25s ease, border-color .25s ease; }
+    #view-data .form-card:hover { border-color: var(--line-strong); box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 18px 40px rgba(30,39,34,.10); }
+    #view-data .field input:hover, #view-data .field select:hover { border-color: var(--forest-2); }
+    #view-data .tap-option span { transition: border-color .15s ease, background .15s ease, color .15s ease; }
+    #view-data .tap-option span:hover { border-color: var(--forest-2); }
+    @media (max-width: 520px) {
+      .data-tab { padding: 0 13px; min-height: 40px; font-size: 13px; }
+    }
+    /* ============================================================
+       视觉增强层 · Visual Enhancement Layer
+       说明：以下全部为纯 CSS 增强，不改变任何 HTML 结构与 JS 逻辑。
+       聚焦三点：① 数字可读性 ② 决策卡视觉分量 ③ 口径一眼可辨
+       ============================================================ */
 
-  /* ============ 页面外框（chrome）：页眉页脚 + 进度条 ============ */
-  #chrome{position:absolute;inset:0;pointer-events:none;z-index:50;
-          transition:color .5s ease;color:var(--sub);}
-  #chrome .top{position:absolute;top:34px;left:64px;right:64px;
-               display:flex;justify-content:space-between;align-items:baseline;
-               font-family:var(--mono);font-size:11px;letter-spacing:.18em;}
-  #chrome .top::after{content:"";position:absolute;left:0;right:0;top:26px;
-               border-top:1px solid currentColor;opacity:.28;}
-  #chrome .bot{position:absolute;bottom:30px;left:64px;right:64px;
-               display:flex;justify-content:space-between;align-items:baseline;
-               font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;}
-  #chrome .pageno b{font-family:var(--mono);font-size:13px;letter-spacing:.08em;color:inherit;}
-  /* 角落十字定位标（取景器式的现代细节） */
-  #chrome .x{position:absolute;font-family:var(--mono);font-size:14px;
-             opacity:.35;line-height:1;}
-  #chrome .x1{left:38px;top:56px;}
-  #chrome .x2{right:38px;bottom:58px;}
-  #stage.dark #chrome{color:rgba(255,255,255,.75);}
+    /* ① 字体渲染与数字等宽对齐：表格/指标上下对齐更专业 */
+    body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    .market-price, .metric .value, .decision-amount strong, .futures-value,
+    .cost-total h2, .margin-box strong, .data-table td strong, .recent-row strong,
+    .fact strong, .break-row strong, .preview-grid strong, .quote-summary strong,
+    .chart-tip b, .range-stats .fact strong {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
 
-  /* ============ 底部进度条 = 可拖拽选页器（浮起 + 渐变过渡） ============ */
-  #scrubGlow{position:absolute;left:0;right:0;bottom:0;height:96px;z-index:55;
-       pointer-events:none;opacity:0;transition:opacity .5s ease;
-       background:linear-gradient(to top,rgba(33,28,22,.09),transparent);}
-  #stage.dark #scrubGlow{background:linear-gradient(to top,rgba(255,255,255,.08),transparent);}
-  #stage.scrubbing #scrubGlow{opacity:1;}
-  #track{position:absolute;left:0;right:0;bottom:0;height:3px;z-index:60;
-       background:rgba(33,28,22,.07);opacity:.85;
-       transition:height .45s cubic-bezier(.22,1,.36,1),background .45s ease,
-                  opacity .45s ease;}
-  #bar{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--brand);
-       transition:width .5s cubic-bezier(.22,1,.36,1);}
-  #ticks{position:absolute;inset:0;opacity:0;
-       transition:opacity .4s ease .12s;
-       background-image:linear-gradient(to right,rgba(255,255,255,.75) 1.5px,transparent 1.5px);}
-  #stage.dark #track{background:rgba(255,255,255,.16);}
-  #stage.dark #bar{background:rgba(255,255,255,.9);}
-  #stage.scrubbing #track{height:18px;background:rgba(33,28,22,.10);opacity:1;}
-  #stage.scrubbing #bar{opacity:.92;}
-  #stage.scrubbing #ticks{opacity:1;}
-  #scrub{position:absolute;left:0;right:0;bottom:0;height:56px;z-index:75;
-       cursor:pointer;}
-  #tip{position:absolute;bottom:66px;
-       transform:translateX(-50%) translateY(8px);
-       background:rgba(33,28,22,.92);color:#fff;font-size:12.5px;letter-spacing:.08em;
-       padding:8px 14px;white-space:nowrap;opacity:0;
-       transition:opacity .35s ease,transform .45s cubic-bezier(.22,1,.36,1);
-       pointer-events:none;z-index:80;backdrop-filter:blur(2px);}
-  #tip b{font-family:var(--mono);font-size:13px;margin-right:9px;color:#fff;}
-  #tip::after{content:"";position:absolute;top:100%;left:50%;
-       transform:translateX(-50%);border:5px solid transparent;
-       border-top-color:rgba(33,28,22,.92);}
-  #stage.scrubbing #tip{opacity:1;transform:translateX(-50%) translateY(0);}
+    /* eyebrow 前置短线：强化栏目节奏 */
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; }
+    .eyebrow::before { content: ""; width: 16px; height: 2px; border-radius: 2px; background: currentColor; opacity: .85; }
 
-  /* ============ 幻灯片基底与切换 ============ */
-  .slide{position:absolute;inset:0;padding:96px 96px 84px;
-         opacity:0;visibility:hidden;
-         transition:opacity .4s ease,visibility 0s linear .4s;}
-  /* 大留白页型保留方格线（表格/列表内容页不用，避免与格线打架） */
-  .s-title,.s-key,.s-end{background-image:none;}
-  .slide.active{opacity:1;visibility:visible;z-index:10;
-         transition:opacity .5s ease .08s;}
+    /* 分区标题竖标：让"核心数据 / 数据台账 / 期货参考"更有层次 */
+    .section-title h2 { position: relative; padding-left: 12px; }
+    .section-title h2::before { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 4px; height: 18px; border-radius: 3px; background: var(--signal); }
 
-  /* 元素交错入场：给任意元素加 data-a 即可 */
-  @keyframes rise{from{opacity:0;transform:translateY(26px);}
-                  to{opacity:1;transform:none;}}
-  [data-a]{opacity:0;}
-  .active [data-a]{animation:rise .85s cubic-bezier(.22,1,.36,1) both;
-                   animation-delay:calc(var(--i,0)*95ms + 160ms);}
-  @keyframes ruleGrow{from{transform:scaleX(0);}to{transform:scaleX(1);}}
-  @keyframes draw{to{stroke-dashoffset:0;}}
-  /* SVG 划线动画：给 path 加 class="ln" 与 pathLength="1" */
-  .active .ln{stroke-dasharray:1;stroke-dashoffset:1;
-    animation:draw 1.6s cubic-bezier(.4,0,.2,1) .5s forwards;}
-  .active .ln.d2{animation-delay:.8s;}
+    /* 卡片：轻微悬停反馈，提升质感 */
+    .card { transition: box-shadow .25s ease, transform .25s ease, border-color .25s ease; }
+    .metric:hover, .panel:hover { transform: translateY(-2px); border-color: var(--line-strong); box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 20px 44px rgba(30,39,34,.13); }
 
-  /* ============ 常规页头部 ============ */
-  .kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.3em;
-          color:var(--brand);font-weight:700;margin-bottom:16px;}
-  .kicker .n{margin-right:10px;}
-  .kicker .n::after{content:" /";opacity:.5;}
-  h1{font-family:var(--serif);font-weight:900;font-size:44px;
-     letter-spacing:.02em;line-height:1.25;margin-bottom:22px;}
-  h1 em{font-style:normal;color:var(--brand);}
-  .rule{height:2px;width:72px;margin-bottom:34px;transform-origin:left;
-        background:linear-gradient(90deg,var(--brand) 55%,transparent);}
-  .active .rule[data-a]{animation:rise .85s cubic-bezier(.22,1,.36,1) both,
-        ruleGrow .9s cubic-bezier(.22,1,.36,1) both;
-        animation-delay:calc(var(--i,0)*95ms + 160ms);}
+    /* ② 决策卡：纵向色条 + 双层渐变光感 + 标签胶囊化 */
+    .decision {
+      background:
+        radial-gradient(560px 220px at 88% -40%, rgba(208,107,47,.28), transparent 70%),
+        radial-gradient(420px 260px at -10% 120%, rgba(35,89,75,.85), transparent 70%),
+        linear-gradient(120deg, #163a31 0%, var(--forest) 55%, #12332b 100%);
+      border-color: rgba(255,255,255,.10);
+      box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 22px 50px rgba(19,51,43,.28);
+    }
+    .decision::before { content: ""; position: absolute; left: 0; top: 24px; bottom: 24px; width: 3px; border-radius: 0 3px 3px 0; background: linear-gradient(180deg, #f0a877, var(--signal)); }
+    .decision::after { border-color: rgba(255,255,255,.16); }
+    .decision-label {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border: 1px solid rgba(239,173,126,.34); border-radius: 999px;
+      background: rgba(208,107,47,.12); letter-spacing: .1em;
+    }
+    .decision-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #ef9b65; box-shadow: 0 0 0 4px rgba(239,155,101,.18); animation: sigPulse 2.6s ease-in-out infinite; }
+    @keyframes sigPulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(239,155,101,.18); } 50% { box-shadow: 0 0 0 8px rgba(239,155,101,.04); } }
+    .decision-amount strong { text-shadow: 0 4px 18px rgba(0,0,0,.22); }
+    .decision.blocked::before { background: linear-gradient(180deg, #e0b26a, #a86813); }
+    .decision.blocked .decision-label { border-color: #e7c687; background: rgba(251,239,216,.7); }
+    .decision.blocked .decision-label::before { background: #a86813; box-shadow: 0 0 0 4px rgba(168,104,19,.18); animation: none; }
 
-  /* ============ 编辑部列表 ============ */
-  .ed li{list-style:none;position:relative;padding:15px 0 15px 34px;
-         font-size:23px;line-height:1.62;color:var(--ink2);
-         border-bottom:1px solid var(--hair);}
-  .ed li:last-child{border-bottom:none;}
-  .ed li::before{content:"";position:absolute;left:4px;top:28px;
-         width:8px;height:8px;background:var(--brand);transform:rotate(45deg);}
-  .ed b{color:var(--ink);font-weight:700;}
-  .ed.tight li{padding:11px 0 11px 34px;font-size:22px;}
-  .ed.tight li::before{top:23px;}
+    /* ③ 口径角标：已确认 / 待确认一眼可辨（对应评分的严谨性亮点） */
+    .metric { position: relative; }
+    .metric.accent::after, .metric.warn::after {
+      position: absolute; top: 0; right: 0;
+      font: 700 9px/1 var(--body); letter-spacing: .06em;
+      padding: 5px 9px; border-radius: 0 var(--radius) 0 9px; color: #fff;
+    }
+    .metric.accent::after { content: "已确认"; background: var(--green); }
+    .metric.warn::after { content: "待确认"; background: var(--amber); }
 
-  /* 引文（红边线金句） */
-  .quote{margin-top:34px;padding:6px 0 6px 28px;border-left:3px solid var(--brand);
-         font-size:24px;line-height:1.75;color:var(--ink);}
-  .quote b{color:var(--brand);font-weight:700;}
+    /* 走势图：折线投影、最新点光晕、数字字体统一 */
+    .chart-wrap svg text { font-family: var(--num); }
+    polyline.chart-line { filter: drop-shadow(0 4px 5px rgba(35,89,75,.28)); }
+    circle[fill="#d06b2f"] { filter: drop-shadow(0 0 7px rgba(208,107,47,.6)); }
+    .chart-toolbar { box-shadow: 0 2px 10px rgba(30,39,34,.045); }
+    .chart-legend i { box-shadow: 0 1px 2px rgba(0,0,0,.12); }
 
-  /* ============ 封面 ============ */
-  .s-title{display:flex;flex-direction:column;justify-content:center;
-           padding:96px 110px;}
-  .s-title .over{font-family:var(--mono);font-size:13px;letter-spacing:.4em;
-                 color:var(--sub);margin-bottom:38px;}
-  .s-title h1{font-size:78px;letter-spacing:.03em;line-height:1.18;margin-bottom:30px;}
-  .s-title .subt{font-size:26px;color:var(--ink2);letter-spacing:.08em;
-                 margin-bottom:64px;}
-  .s-title .who{font-size:17px;color:var(--ink2);letter-spacing:.12em;line-height:2;}
-  .s-title .who b{font-size:21px;color:var(--ink);letter-spacing:.2em;}
-  /* 圆形徽章（现代实验室 badge，替代中式印章） */
-  .seal{position:absolute;right:118px;bottom:120px;width:104px;height:104px;
-        border:2px solid var(--brand);border-radius:50%;color:var(--brand);
-        display:flex;flex-direction:column;align-items:center;justify-content:center;
-        gap:6px;text-align:center;opacity:.9;}
-  .seal b{font-family:var(--mono);font-weight:700;font-size:26px;letter-spacing:.06em;}
-  .seal span{font-size:11px;letter-spacing:.3em;padding-top:7px;
-        border-top:1px solid var(--brand);}
+    /* 成本堆叠条：分段间隔与过渡 */
+    .stack { height: 15px; padding: 2px; gap: 2px; box-shadow: inset 0 1px 2px rgba(0,0,0,.06); }
+    .stack i { border-radius: 99px; transition: width .7s cubic-bezier(.2,.8,.2,1); }
+    .stack .seg-pe { box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
 
-  /* ============ 章节隔页 s-div（data-dark）：每个 Part 开头一页，第一张兼作总目录 ============ */
-  /* 深红渐变与右上同心圆环，圆环进入时放大淡入。深红只用在隔页上，其他页保持纸色底 */
-  .s-div{background:var(--brand);
-         color:#fff;overflow:hidden;display:grid;grid-template-columns:1fr 350px;column-gap:56px;
-         align-items:center;padding:96px 110px;}
-  .s-div::before,.s-div::after{content:"";position:absolute;border-radius:50%;pointer-events:none;
-        opacity:0;transform:scale(.82);
-        transition:opacity .9s ease .1s,transform 1.3s cubic-bezier(.22,1,.36,1) .1s;}
-  .s-div::before{width:620px;height:620px;border:1px solid rgba(255,255,255,.13);right:-180px;top:-200px;}
-  .s-div::after{width:420px;height:420px;border:1px dashed rgba(255,255,255,.17);right:-80px;top:-100px;}
-  .s-div.active::before,.s-div.active::after{opacity:1;transform:none;}
-  /* 深红底上正文用白色，透明度不低于 .88（约 7:1）；米色 #F8E8D0 标当前项 */
-  .s-div a:focus-visible{outline:3px solid #F8E8D0;outline-offset:5px;}
-  /* 描边大罗马数字放左下，进入时从左滑入 */
-  .s-div .ghost{position:absolute;left:84px;bottom:-128px;
-        font-family:var(--mono);font-weight:700;font-size:400px;line-height:1;
-        letter-spacing:-.04em;color:transparent;-webkit-text-stroke:2px rgba(255,255,255,.14);
-        user-select:none;pointer-events:none;opacity:0;transform:translateX(-70px);
-        transition:opacity 1s ease .15s,transform 1.3s cubic-bezier(.22,1,.36,1) .15s;}
-  .s-div.active .ghost{opacity:1;transform:none;}
-  /* 左侧：“PART N / 总数”、部分名、一句落点 */
-  .s-div .divmain{position:relative;margin-top:-40px;}
-  .s-div .part{font-family:var(--mono);font-size:16px;letter-spacing:.5em;
-        color:rgba(255,255,255,.85);margin-bottom:28px;}
-  .s-div h1{font-size:62px;line-height:1.2;color:#fff;margin-bottom:26px;}
-  .s-div .wrule{height:2px;width:64px;background:rgba(255,255,255,.85);transform-origin:left;}
-  .s-div .hint{margin-top:28px;font-size:22px;line-height:1.65;letter-spacing:.03em;
-        color:rgba(255,255,255,.92);}
-  /* 右侧：全部 Part 的列表。内部尺寸用 em，换页时 morph() 按比例平滑移位缩放；名称不换行 */
-  .plist{position:relative;display:flex;flex-direction:column;
-        border-left:1px solid rgba(255,255,255,.3);transition:border-color .5s ease;}
-  .plist a{position:relative;display:flex;align-items:baseline;gap:.64em;padding:.45em 0 .45em 1.1em;
-        text-decoration:none;font-family:var(--serif);font-weight:700;white-space:nowrap;
-        color:rgba(255,255,255,.88);transition:color .2s,background-color .2s;}
-  .plist a span{flex:none;width:2.4em;font-family:var(--mono);font-size:.68em;font-weight:400;
-        letter-spacing:.06em;}
-  .plist a:hover{color:#fff;background-color:rgba(255,255,255,.07);}
-  .plist a.cur{color:#F8E8D0;background-color:rgba(255,255,255,.09);}
-  .plist a.cur::before{content:"";position:absolute;left:-2px;top:.3em;bottom:.3em;width:4px;
-        background:#F8E8D0;transition:opacity .6s ease .35s;}
-  .divlist a{font-size:22px;}
-  .divlist a.cur{font-size:27px;}
-  /* 隔页之间换页（morph，约 1 秒）：旧页留在底下，其余内容淡出、列表隐去；
-     新页透明底叠上，列表从旧位置移到新位置；圆环两页同位，不重播 */
-  .slide.morph-out{opacity:1;visibility:visible;z-index:9;transition:none;}
-  .slide.morph-out .plist{visibility:hidden;}
-  .slide.morph-out::before,.slide.morph-out::after{opacity:0;transition:none;}
-  .slide.morph-in{transition:none;background:transparent;}
-  .slide.morph-in::before,.slide.morph-in::after{transition:none;}
-  .slide.morph-in .plist{border-color:transparent;}
-  .slide.morph-in .plist a.pre{color:rgba(255,255,255,.88);background-color:transparent;}
-  .slide.morph-in .plist a.pre::before{opacity:0;}
-  @media(prefers-reduced-motion:reduce){
-    .s-div::before,.s-div::after,.s-div .ghost{transition:none;}}
+    /* 状态点：轻量呼吸，强调实时同步 */
+    .status-item.ok .status-dot { animation: okPulse 3s ease-in-out infinite; }
+    @keyframes okPulse { 0%, 100% { box-shadow: 0 0 0 4px var(--green-soft); } 50% { box-shadow: 0 0 0 7px rgba(36,114,83,.10); } }
 
-  .no-motion .s-div::before,.no-motion .s-div::after,.no-motion .s-div .ghost{transition:none;}
+    /* 台账表格：斑马纹与行悬停 */
+    .data-table tbody tr:nth-child(even) { background: rgba(248,245,237,.55); }
+    .data-table tbody tr { transition: background .15s ease; }
+    .data-table tbody tr:hover { background: rgba(225,241,232,.55); }
 
-  /* ============ 主体信息图：跨整行的外置大图 ============ */
-  /* 结构：.figbox > img.figimg，用 data-src 懒加载。21:9 横图在 1280×720 里约 410px 高；
-     标题、落点与来源仍写在 HTML 里，不交给图片 */
-  .figbox{width:100%;height:410px;display:flex;align-items:center;justify-content:center;}
-  .figimg{width:100%;height:100%;object-fit:contain;}
-  .s-fig .rule{margin-bottom:10px;}
-  /* JPG 的白底与纸色融合；透明底 PNG 不需要 */
-  img.figimg[src$=".jpg"],img.figimg[data-src$=".jpg"]{mix-blend-mode:multiply;}
+    /* 按钮：按压反馈与主按钮质感 */
+    .btn { box-shadow: 0 1px 2px rgba(30,39,34,.05); }
+    .btn:active { transform: translateY(0); box-shadow: inset 0 2px 5px rgba(0,0,0,.10); }
+    .btn.primary { background: linear-gradient(180deg, #245245, var(--forest)); box-shadow: 0 4px 12px rgba(23,63,53,.22); }
+    .btn.signal { background: linear-gradient(180deg, #dd7b3c, var(--signal)); box-shadow: 0 4px 12px rgba(208,107,47,.24); }
 
-  /* ============ 金句页 ============ */
-  .s-key{display:flex;flex-direction:column;justify-content:center;
-         align-items:center;text-align:center;padding:96px 130px;}
-  .s-key .kk{font-family:var(--mono);font-size:13px;letter-spacing:.5em;
-        color:var(--brand);font-weight:700;margin-bottom:44px;}
-  .s-key h1{font-size:54px;line-height:1.62;margin-bottom:40px;}
-  .s-key .note{font-size:21.5px;letter-spacing:.06em;color:var(--sub);}
-  .s-key .krule{height:2px;width:56px;background:var(--brand);margin-bottom:40px;
-        transform-origin:center;}
+    /* 侧栏品牌标记微光 */
+    .brand-mark { position: relative; }
+    .brand-mark::after { content: ""; position: absolute; inset: -1px; border-radius: 12px; box-shadow: 0 0 0 4px rgba(208,107,47,.12); pointer-events: none; }
 
-  /* ============ 双栏对比 ============ */
-  .duo{display:flex;gap:30px;margin-top:6px;}
-  .duo .col{flex:1;padding:30px 32px 26px;font-size:20px;line-height:1.65;}
-  .duo .col h4{font-family:var(--serif);font-size:23px;font-weight:900;
-        margin-bottom:18px;padding-bottom:12px;}
-  .duo .old{border:1px solid var(--hair);background:var(--wash);color:var(--sub);}
-  .duo .old h4{color:var(--sub);border-bottom:1px solid var(--hair);}
-  .duo .new{border:1px solid #E6C9C4;background:var(--brandwash);color:var(--ink2);}
-  .duo .new h4{color:var(--brand);border-bottom:2px solid var(--brand);}
-  .duo li{list-style:none;padding:7px 0 7px 20px;position:relative;}
-  .duo li::before{content:"";position:absolute;left:2px;top:17px;
-        width:7px;height:7px;background:currentColor;opacity:.55;}
-  .duo .new li::before{background:var(--brand);opacity:.9;}
-  .duo b{font-weight:700;color:var(--ink);}
-  .duo .new b{color:var(--brand);}
-  .takeaway{margin-top:30px;font-size:22.5px;color:var(--ink);}
-  .takeaway b{color:var(--brand);}
+    /* 滚动条美化 */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(23,63,53,.22); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(23,63,53,.38); background-clip: padding-box; }
 
-  /* ============ 表格 ============ */
-  table{width:100%;border-collapse:collapse;margin-top:4px;}
-  th{font-size:16px;letter-spacing:.18em;color:var(--brand);font-weight:700;
-     text-align:left;padding:10px 18px 12px;border-bottom:2px solid var(--brand);}
-  td{font-size:21px;line-height:1.55;color:var(--ink2);
-     padding:16px 18px;border-bottom:1px solid var(--hair);vertical-align:top;}
-  td b{color:var(--ink);}
-  .tnote{margin-top:26px;font-size:21px;color:var(--ink2);}
-  .tnote b{color:var(--brand);}
-  table.dense td{padding:12px 18px;font-size:20px;}
-
-  /* ============ 步骤卡片（2–4 张并排） ============ */
-  .steps{display:flex;gap:26px;margin-top:8px;}
-  .step{flex:1;border:1px solid var(--hair);border-top:3px solid var(--brand);
-        background:#fff;padding:26px 26px 24px;position:relative;}
-  .step .n{font-family:var(--mono);font-weight:700;font-size:48px;
-        line-height:1;letter-spacing:-.02em;-webkit-text-stroke:1.5px var(--brand);
-        color:transparent;display:block;margin-bottom:14px;}
-  .step h4{font-family:var(--serif);font-size:24px;font-weight:900;
-        color:var(--brand);margin-bottom:12px;}
-  .step p{font-size:19px;line-height:1.7;color:var(--ink2);}
-
-  /* ============ 阶段路线（3–5 列时间轴） ============ */
-  .road{display:flex;gap:0;margin-top:10px;align-items:stretch;}
-  .ph{flex:1;padding:22px 22px 20px;border-left:1px solid var(--hair);position:relative;}
-  .ph:first-child{border-left:none;padding-left:4px;}
-  .ph .pn{font-family:var(--serif);font-weight:900;font-size:15px;color:#fff;
-        background:var(--brand);width:26px;height:26px;display:flex;
-        align-items:center;justify-content:center;margin-bottom:14px;}
-  .ph h4{font-family:var(--serif);font-size:21px;font-weight:900;margin-bottom:12px;}
-  .ph li{list-style:none;font-size:17.5px;line-height:1.55;color:var(--ink2);
-        padding:4px 0 4px 16px;position:relative;}
-  .ph li::before{content:"";position:absolute;left:0;top:14px;width:6px;height:6px;
-        background:var(--brand);opacity:.7;}
-  .lesson{margin-top:30px;padding-top:22px;border-top:1px solid var(--hair);
-        font-size:21.5px;color:var(--ink2);}
-  .lesson b{color:var(--brand);}
-
-  /* ============ 图文左右布局 ============ */
-  .row{display:flex;gap:56px;align-items:center;}
-  .row .txt{flex:1;}
-  .row .fig{flex:1;display:flex;align-items:center;justify-content:center;}
-
-  /* ============ 大字部件（右栏点睛用） ============ */
-  .organ{display:flex;flex-direction:column;gap:0;width:300px;}
-  .organ .o{display:flex;align-items:center;gap:24px;padding:20px 6px;
-        border-bottom:1px solid var(--hair);}
-  .organ .o:last-child{border-bottom:none;}
-  .organ .z{font-family:var(--serif);font-weight:900;font-size:56px;
-        color:var(--brand);line-height:1;width:64px;text-align:center;}
-  .organ .t b{display:block;font-size:19px;color:var(--ink);margin-bottom:2px;}
-  .organ .t span{font-size:15px;color:var(--sub);}
-
-  /* ============ 流程图（输入 → 处理 → 输出） ============ */
-  .flow{display:flex;align-items:center;gap:22px;margin:10px 0 30px;}
-  .flow .grp{display:flex;flex-direction:column;gap:12px;}
-  .flow .nd{border:1px solid var(--hair);background:#fff;padding:13px 20px;
-        font-size:18.5px;color:var(--ink2);white-space:nowrap;}
-  .flow .agent{border:none;background:var(--brand);color:#fff;
-        padding:22px 26px;text-align:center;position:relative;}
-  .flow .agent b{font-family:var(--serif);font-size:22px;display:block;margin-bottom:4px;}
-  .flow .agent span{font-size:13.5px;opacity:.85;letter-spacing:.12em;}
-  .flow .arr{color:var(--brand);font-size:22px;font-weight:700;}
-  .flow .out{border-left:3px solid var(--brand);}
-  .flow .push{border:1px dashed var(--brand);color:var(--brand);}
-
-  /* ============ 文件树 / mono 样例块（右栏展示目录结构、索引样例） ============ */
-  .tree{font-family:var(--mono);font-size:16.5px;line-height:1.95;color:var(--ink2);
-        background:#fff;border:1px solid var(--hair);padding:20px 28px;
-        white-space:pre;}
-  .tree b{color:var(--brand);font-weight:700;}
-
-  /* 图表容器 */
-  .chartwrap{display:flex;justify-content:center;margin:8px 0 26px;}
-  .foot-hook{margin-top:30px;font-size:22px;color:var(--ink);}
-  .foot-hook b{color:var(--brand);}
-
-  /* ============ 尾页 ============ */
-  .s-end{display:flex;flex-direction:column;justify-content:center;
-         padding:96px 110px;}
-  .s-end h1{font-size:88px;margin-bottom:26px;}
-  .s-end .sub{font-size:26px;letter-spacing:.1em;color:var(--ink2);margin-bottom:56px;}
-  .s-end .who{font-size:17px;color:var(--ink2);letter-spacing:.14em;line-height:2;}
-
-  /* ============ 导航按钮（右侧垂直居中，避开页脚） ============ */
-  #nav{position:absolute;right:18px;top:50%;transform:translateY(-50%);
-       z-index:70;display:flex;flex-direction:column;gap:10px;opacity:.5;
-       transition:opacity .3s;}
-  #nav:hover{opacity:1;}
-  #nav button{width:40px;height:40px;border:1px solid var(--hair);
-        background:rgba(255,255,255,.85);color:var(--ink2);font-size:17px;
-        cursor:pointer;transition:all .25s;}
-  #nav button:hover{background:var(--brand);color:#fff;border-color:var(--brand);}
-  #stage.dark #nav button{background:rgba(255,255,255,.12);color:#fff;
-        border-color:rgba(255,255,255,.35);}
-  /* ===== 本 deck 补充规则：简洁学术课程风 + 单一强调色 ===== */
-  .srcline{position:absolute;left:96px;right:96px;bottom:52px;
-    font-size:11.5px;line-height:1.5;letter-spacing:.01em;color:var(--sub);
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .num{font-family:var(--mono);font-weight:700;color:var(--ink);letter-spacing:.01em;}
-  .lv{font-size:12px;letter-spacing:.04em;color:var(--sub);white-space:nowrap;}
-  .scope{margin-top:14px;padding-top:10px;border-top:1px solid var(--hair);
-    font-size:13px;letter-spacing:.1em;color:var(--sub);}
-  .duo em{font-style:normal;color:var(--brand);font-weight:700;}
-  .plist span.idle{position:relative;display:flex;align-items:baseline;gap:.64em;
-    padding:.45em 0 .45em 1.1em;font-family:var(--serif);font-weight:700;
-    font-size:22px;white-space:nowrap;color:rgba(255,255,255,.88);}
-  .plist span.idle b{flex:none;width:2.4em;font-family:var(--mono);
-    font-size:.68em;font-weight:400;letter-spacing:.06em;}
-  .figpair{display:flex;gap:18px;width:100%;}
-  .s-title .who b{font-size:17px;letter-spacing:.06em;}
-  .s-div .ghost{display:none;}
-  .lv{white-space:normal;}
-  .duo .col{padding-bottom:18px;}
-  /* p2：两张真实截图整宽并列，文字压成一行，保证图可读 */
-  .p2strip{display:flex;flex-wrap:wrap;gap:8px 22px;margin:2px 0 14px;
-    font-size:15px;color:var(--ink2);letter-spacing:.02em;}
-  .p2strip span{white-space:nowrap;}
-  .p2strip b{color:var(--brand);font-weight:700;}
-  .p2strip i{font-style:normal;font-size:11px;color:var(--sub);}
-  .figwide{gap:20px;align-items:flex-start;}
-  .figcard{flex:1;min-width:0;margin:0;display:flex;flex-direction:column;gap:8px;}
-  .figcard img{width:100%;height:278px;object-fit:contain;object-position:center;
-    background:var(--wash);border:1px solid var(--hair);}
-  .figcard figcaption{font-size:11px;line-height:1.4;color:var(--sub);}
-  .figcard figcaption b{color:var(--ink2);font-weight:700;letter-spacing:.06em;}
-  .p2-problem .foot-hook{margin-top:8px;font-size:19px;}
-</style>
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
 </head>
 <body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">东</div>
+        <div><strong>东嘉采购决策</strong><span>PE PROCUREMENT DESK</span></div>
+      </div>
+      <div class="live-sidebar" id="live-sidebar" hidden></div>
+      <div class="side-label">工作区</div>
+      <nav class="nav" aria-label="主导航">
+        <a class="nav-item" data-nav="today" href="#today">
+          <svg viewBox="0 0 24 24"><path d="M4 12.5 12 5l8 7.5M6.5 11v8h11v-8M10 19v-5h4v5"/></svg>今日采购
+        </a>
+        <a class="nav-item" data-nav="market" href="#market">
+          <svg viewBox="0 0 24 24"><path d="M4 18V6m0 12h16M7 15l4-4 3 2 5-6"/></svg>市场行情
+        </a>
+        <a class="nav-item" data-nav="cost" href="#cost">
+          <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h2m2 0h2m2 0h0M8 16h2m2 0h2m2 0h0"/></svg>采购成本
+        </a>
+        <a class="nav-item" data-nav="data" href="#data">
+          <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>数据登记
+        </a>
+      </nav>
+      <button class="help-side" type="button" onclick="openHelp()"><i>?</i>使用帮助</button>
+      {% if trial_access %}<a class="logout-link" href="/logout">退出试用登录</a>{% endif %}
+      <div class="side-foot"><strong>口径原则</strong>公开行情只判断位置；企业报价用于核算成本；PE 与原纸库存分别按已确认记录计算。</div>
+    </aside>
 
-<div id="stage">
-  <div id="chrome">
-    <div class="top">
-      <span>东嘉原料成本分析智能体 · 期末项目汇报</span>
-      <span class="pageno"><b id="pn">01</b> — <span id="tot">13</span></span>
+    <main class="workspace">
+      <div class="mobile-top">
+        <div class="mobile-brand"><i>东</i>东嘉采购决策</div>
+        <div class="mobile-top-right"><button class="mobile-help" type="button" onclick="openHelp()">帮助</button>{% if trial_access %}<a class="mobile-help" href="/logout">退出</a>{% endif %}<time id="mobile-date"></time></div>
+      </div>
+      <div id="error-bar" class="error-bar" role="alert"></div>
+
+      <section class="view" id="view-today" data-view="today">
+        <div class="page-head">
+          <div><p class="eyebrow">Procurement Brief</p><h1>今日采购</h1><p>核对行情、企业报价与库存口径，查看公开市场规则参考。</p></div>
+          <button class="btn ghost small" type="button" onclick="loadData()">刷新数据</button>
+        </div>
+        <div id="today-content"><div class="card loading">正在读取采购数据…</div></div>
+      </section>
+
+      <section class="view" id="view-market" data-view="market">
+        <div class="page-head"><div><p class="eyebrow">Market Reference</p><h1>市场行情</h1><p>观察国产 LDPE 公开市场位置，不与东嘉壳牌采购成本混算。</p></div></div>
+        <div id="market-content"><div class="card loading">正在读取公开行情…</div></div>
+      </section>
+
+      <section class="view" id="view-cost" data-view="cost">
+        <div class="page-head"><div><p class="eyebrow">Cost Ledger</p><h1>采购成本</h1><p>按企业当前有效报价核算吨成本和毛利空间。</p></div></div>
+        <div id="cost-content"><div class="card loading">正在读取成本数据…</div></div>
+      </section>
+
+      <section class="view" id="view-data" data-view="data">
+        <div class="page-head"><div><p class="eyebrow">Data Entry</p><h1>数据登记</h1><p>企业报价、库存变动与每日经营观察分别保存，管理判断不混入实际数量。</p></div></div>
+        <nav class="data-tabs" aria-label="数据登记子分区">
+          <button class="data-tab active" type="button" data-tab="hub" onclick="activateDataTab('hub')">登记台</button>
+          <button class="data-tab" type="button" data-tab="quote" onclick="activateDataTab('quote')">企业报价</button>
+          <button class="data-tab" type="button" data-tab="close" onclick="activateDataTab('close')">库存日结</button>
+          <button class="data-tab" type="button" data-tab="observe" onclick="activateDataTab('observe')">经营观察</button>
+          <button class="data-tab" type="button" data-tab="history" onclick="activateDataTab('history')">历史备份</button>
+        </nav>
+        <div id="data-status"></div>
+        <section class="register-hub" id="register-hub" aria-labelledby="register-hub-title">
+          <div class="register-hub-head"><div><p class="eyebrow">Quick Entry</p><h2 id="register-hub-title">今天要登记什么？</h2><p>点击对应入口直接开始，每项独立保存。</p></div></div>
+          <div class="register-grid">
+            <button class="register-tile" type="button" onclick="goTo('data','quote-section')"><span class="entry-index">01</span><div class="entry-copy"><span class="entry-kicker">供应商价格</span><h3>更新企业报价</h3><p class="entry-status" id="entry-quote-status">正在读取</p></div><span class="entry-arrow">→</span></button>
+            <button class="register-tile" type="button" onclick="goTo('data','daily-close-section')"><span class="entry-index">02</span><div class="entry-copy"><span class="entry-kicker">实际领用与到货</span><h3>完成库存日结</h3><p class="entry-status" id="entry-inventory-status">正在读取</p></div><span class="entry-arrow">→</span></button>
+            <button class="register-tile" type="button" onclick="goTo('data','observation-section')"><span class="entry-index">03</span><div class="entry-copy"><span class="entry-kicker">三次点选</span><h3>填写经营观察</h3><p class="entry-status" id="entry-observation-status">正在读取</p></div><span class="entry-arrow">→</span></button>
+            <button class="register-tile" type="button" onclick="openRecordHistory()"><span class="entry-index">04</span><div class="entry-copy"><span class="entry-kicker">回看与更正</span><h3>历史与备份</h3><p class="entry-status" id="entry-history-status">正在读取</p></div><span class="entry-arrow">→</span></button>
+          </div>
+        </section>
+        <details class="card data-overview" id="data-overview"><summary>查看当前原料库存底数</summary><div id="stock-overview"></div></details>
+
+        <article class="card form-card" id="quote-section">
+          <div class="panel-head"><div><h3>企业采购报价</h3><p>报价有效期内无需重复录入；到期或调价时更新。</p></div><span id="quote-form-status" class="badge neutral">待读取</span></div>
+          <div id="quote-context"></div>
+          <form id="quote-form" autocomplete="off">
+            <div class="form-grid">
+              <div class="field"><label for="quote-price">供应商报价</label><input id="quote-price" name="price" type="number" min="0.01" step="0.01" inputmode="decimal" required><small>填写供应商本次实际报价。</small></div>
+              <div class="field"><label for="quote-unit">计价单位</label><select id="quote-unit" name="unit"><option value="元/吨">元/吨</option><option value="元/公斤">元/公斤</option></select></div>
+              <div class="field"><label for="quote-brand">PE 牌号</label><input id="quote-brand" name="brand" maxlength="80" required></div>
+              <div class="field"><label for="quote-supplier">供应商</label><input id="quote-supplier" name="supplier" maxlength="80" required></div>
+              <div class="field"><label for="quote-date">报价日期</label><input id="quote-date" name="quote_date" type="date" required></div>
+              <div class="field"><label for="quote-valid">有效期至</label><input id="quote-valid" name="valid_until" type="date" required></div>
+            </div>
+            <div class="checks">
+              <label class="check"><input id="quote-tax" name="tax_included" type="checkbox">报价已含税费</label>
+              <label class="check"><input id="quote-freight" name="freight_included" type="checkbox">报价已含运费</label>
+              <label class="check"><input id="quote-confirm" type="checkbox" required>已与供应商确认上述报价和有效期</label>
+            </div>
+            <div class="form-actions"><div id="quote-message" class="form-message">保存后将重新核算成本并保留历史报价。</div><button class="btn primary" type="submit">保存企业报价</button></div>
+          </form>
+        </article>
+
+        <article class="card form-card" id="daily-close-section">
+          <div class="panel-head"><div><h3>每日库存确认</h3><p>分别按 PE 原料或原纸的实际领用、验收入库更新，不按固定日均量自动扣减。</p></div><span id="close-status" class="badge neutral">待读取</span></div>
+          <div id="close-context"></div>
+          <form id="close-form" autocomplete="off">
+            <div class="form-grid">
+              <div class="field"><label for="close-material">库存品类</label><select id="close-material" name="material"><option value="pe">PE 原料</option><option value="paper">原纸</option></select><small>两类库存分别记录，不能相互抵扣。</small></div>
+              <div class="field"><label for="close-date">业务日期</label><input id="close-date" name="activity_date" type="date" required></div>
+              <div class="field"><label id="close-usage-label" for="close-usage">当日 PE 原料实际领用量</label><input id="close-usage" name="usage_tons" type="number" min="0" step="0.001" inputmode="decimal" required><small id="close-usage-help">只填写 PE 原料，不含原纸；没有领用填写 0。</small></div>
+              <div class="field"><label id="close-received-label" for="close-received">当日 PE 原料验收入库量</label><input id="close-received" name="received_tons" type="number" min="0" step="0.001" inputmode="decimal" value="0" required><small>没有到货时填写 0；未验收不计入。</small></div>
+            </div>
+            <div class="checks"><label class="check"><input id="close-confirm" type="checkbox" required><span id="close-confirm-text">已核对现场 PE 原料领用与验收入库记录</span></label></div>
+            <div class="preview" id="close-preview"></div>
+            <div class="form-actions"><div id="close-message" class="form-message">同一业务日期只允许完成一次日结。</div><button class="btn primary" type="submit">完成库存日结</button></div>
+          </form>
+        </article>
+
+        <article class="card form-card" id="observation-section">
+          <div class="panel-head"><div><h3>每日经营观察</h3><p>由负责人或最了解现场的人记录当天判断，每项点选一次即可。</p></div><span id="observation-status" class="badge neutral">待读取</span></div>
+          <div class="notice observation-note"><b>仅作管理判断</b><span>这里记录的是相对正常的观察，不是实际吨数，也不直接改变采购数量。系统先保存和提醒，经过实际结果检验后才考虑用于改进规则。</span></div>
+          <form id="observation-form" autocomplete="off">
+            <div class="form-grid">
+              <div class="field full"><label for="observation-date">业务日期</label><input id="observation-date" name="activity_date" type="date" required><small>同一天重新保存不同判断时，系统追加新版本并保留原判断。</small></div>
+            </div>
+            <fieldset class="tap-fieldset">
+              <legend>当日实际生产</legend>
+              <div class="tap-options">
+                <label class="tap-option"><input type="radio" name="production" value="stopped" required><span>停工</span></label>
+                <label class="tap-option"><input type="radio" name="production" value="below_normal" required><span>低于正常</span></label>
+                <label class="tap-option"><input type="radio" name="production" value="normal" required><span>正常</span></label>
+                <label class="tap-option"><input type="radio" name="production" value="above_normal" required><span>高于正常</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="tap-fieldset">
+              <legend>生产入库后尚未销售或发货的成品</legend>
+              <div class="tap-options">
+                <label class="tap-option"><input type="radio" name="finished_goods" value="low" required><span>偏少</span></label>
+                <label class="tap-option"><input type="radio" name="finished_goods" value="normal" required><span>正常</span></label>
+                <label class="tap-option"><input type="radio" name="finished_goods" value="high" required><span>偏多</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="tap-fieldset">
+              <legend>近期订单或交货压力</legend>
+              <div class="tap-options">
+                <label class="tap-option"><input type="radio" name="orders" value="strong_decrease" required><span>明显减少</span></label>
+                <label class="tap-option"><input type="radio" name="orders" value="decrease" required><span>略减</span></label>
+                <label class="tap-option"><input type="radio" name="orders" value="stable" required><span>稳定</span></label>
+                <label class="tap-option"><input type="radio" name="orders" value="increase" required><span>略增</span></label>
+                <label class="tap-option"><input type="radio" name="orders" value="strong_increase" required><span>明显增加</span></label>
+              </div>
+            </fieldset>
+            <div class="form-actions"><div id="observation-message" class="form-message">三项都来自管理判断；不知道时不要用“正常”代替未知。</div><button class="btn primary" type="submit">保存经营观察</button></div>
+          </form>
+        </article>
+
+        <details class="card baseline" id="baseline">
+          <summary>实盘库存与计划用量设置（首次或盘点差异时使用）</summary>
+          <form id="inventory-form" autocomplete="off">
+            <div class="form-grid">
+              <div class="field"><label for="inv-material">库存品类</label><select id="inv-material"><option value="pe">PE 原料</option><option value="paper">原纸</option></select></div>
+              <div class="field"><label id="inv-stock-label" for="inv-stock">现场 PE 原料实盘库存（吨）</label><input id="inv-stock" name="pe_stock_tons" type="number" min="0" step="0.001" inputmode="decimal" required></div>
+              <div class="field" id="inv-daily-field"><label for="inv-daily">计划 PE 日均用量（吨/天）</label><input id="inv-daily" name="daily_consumption" type="number" min="0.001" step="0.001" inputmode="decimal" required><small>仅用于折算 PE 可用天数，不自动扣减库存。</small></div>
+            </div>
+            <div class="checks"><label class="check"><input id="inv-confirm" type="checkbox" required><span id="inv-confirm-text">PE 原料库存数值已经现场盘点确认</span></label></div>
+            <div class="form-actions"><div id="inventory-message" class="form-message">实盘将建立新的库存基线。</div><button class="btn" type="submit">保存实盘库存</button></div>
+          </form>
+        </details>
+        <article class="card history-card" id="record-history">
+          <details class="history-disclosure" id="history-disclosure">
+            <summary><span><small>记录与备份</small><strong>查看全部历史记录</strong></span></summary>
+            <div class="history-disclosure-body">
+              <div class="panel-head"><div><h3>全部历史记录</h3><p>企业报价、库存日结与经营观察保存在服务器私有目录；报价和库存填错可更正或删除并留痕。</p></div><div class="history-tools"><button class="btn small" type="button" onclick="downloadRecords()">下载完整备份</button><span class="badge neutral">完整历史</span></div></div>
+              <div id="records-content"><div class="empty-record">正在读取记录…</div></div>
+            </div>
+          </details>
+        </article>
+        <p class="footer-note">企业数据仅保存在本机私有目录，不进入公开仓库。</p>
+      </section>
+    </main>
+
+    <nav class="mobile-nav" aria-label="移动端主导航">
+      <a data-nav="today" href="#today"><svg viewBox="0 0 24 24"><path d="M4 12.5 12 5l8 7.5M6.5 11v8h11v-8M10 19v-5h4v5"/></svg>今日</a>
+      <a data-nav="market" href="#market"><svg viewBox="0 0 24 24"><path d="M4 18V6m0 12h16M7 15l4-4 3 2 5-6"/></svg>行情</a>
+      <a data-nav="cost" href="#cost"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h2m2 0h2M8 16h2m2 0h2"/></svg>成本</a>
+      <a data-nav="data" href="#data"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>登记</a>
+    </nav>
+  </div>
+  <dialog class="help-dialog" id="help-dialog" aria-labelledby="help-title">
+    <div class="help-dialog-inner">
+      <div class="help-head"><div><h2 id="help-title">使用帮助</h2><p>先看结论，再补充数据；系统不会自动下单。</p></div><button class="dialog-close" type="button" aria-label="关闭帮助" onclick="closeHelp()">×</button></div>
+      <div class="help-intro">这个工具帮助判断 PE 原料现在是否适合补货，以及建议补多少。公开行情只说明市场环境，企业报价用于计算东嘉真实成本，库存必须按实际数据确认。</div>
+      <div class="help-actions"><button class="btn primary" type="button" onclick="startLiveGuide()">带我在真实网页上操作</button><button class="btn" type="button" onclick="closeHelp()">关闭</button></div>
+      <div class="help-faq">
+        <details><summary>今天为什么没有给出采购数量？</summary><p>公开行情、企业当前报价和当天 PE 库存只要有一项未确认，就不能形成可执行建议。首页会列出缺少什么。</p></details>
+        <details><summary>公开市场参考和东嘉成本有什么区别？</summary><p>公开行情是国产 LDPE 2426H 的外部市场参考。企业报价是供应商给东嘉的壳牌 2426H 报价，成本、利润和资金占用按企业报价计算。</p></details>
+        <details><summary>企业报价多久更新一次？</summary><p>有效期内不用重复填写。报价到期或供应商调价时，再更新报价、日期和有效期。</p></details>
+        <details><summary>库存为什么每天要确认？</summary><p>每天实际用了多少 PE、验收到多少 PE，会让库存账保持真实。系统不会按计划日均量自动扣减。</p></details>
+        <details><summary>PE 和原纸库存是一回事吗？</summary><p>不是。两类库存分别登记、分别校验仓容。原纸库存独立记录，不参与 PE 补货数量计算。</p></details>
+        <details><summary>“经营观察”会直接改变采购数量吗？</summary><p>不会。生产、成品剩余和订单趋势目前只是管理判断，用于提醒复核和积累记录；没有可靠数值和经过检验前，不换算成采购吨数。</p></details>
+      </div>
     </div>
-    <div class="bot">
-      <span id="kick">序 · 开场</span>
-      <span>DONGJIA PE COST AGENT</span>
+  </dialog>
+  <dialog class="help-dialog" id="edit-dialog" aria-labelledby="edit-title">
+    <div class="help-dialog-inner">
+      <div class="help-head"><div><h2 id="edit-title">更正记录</h2><p id="edit-sub">只修改选中的那一条记录。</p></div><button class="dialog-close" type="button" aria-label="关闭更正窗口" onclick="closeEdit()">×</button></div>
+      <div id="edit-body"></div>
     </div>
-    <span class="x x1">+</span>
-    <span class="x x2">+</span>
-  </div>
-  <div id="scrubGlow"></div>
-  <div id="track"><div id="bar"></div><div id="ticks"></div></div>
-  <div id="tip"><b>01</b><span>序 · 开场</span></div>
-  <div id="scrub" aria-label="拖动选页"></div>
-  <div id="nav">
-    <button id="toc" aria-label="总目录">☰</button>
-    <button id="prev" aria-label="上一页">←</button>
-    <button id="next" aria-label="下一页">→</button>
-  </div>
+  </dialog>
+  <div class="tour-blocker" id="tour-blocker" hidden></div>
+  <section class="tour-card" id="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" hidden>
+    <div id="tour-content"></div>
+  </section>
+  <div class="live-mask" id="live-mask-top" hidden></div>
+  <div class="live-mask" id="live-mask-bottom" hidden></div>
+  <div class="live-mask" id="live-mask-left" hidden></div>
+  <div class="live-mask" id="live-mask-right" hidden></div>
+  <div class="live-spot" id="live-spot" hidden><span class="live-flag" id="live-flag"></span></div>
+  <i class="live-arrow" id="live-arrow" hidden></i>
+  <section class="live-tip" id="live-tip" role="dialog" aria-modal="true" hidden></section>
+  <div class="mobile-live-guide" id="mobile-live-guide"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<!-- 01 封面 -->
-<section class="slide s-title" data-id="p1-cover" data-k="序 · 开场" data-title="封面">
-  <div class="over" data-a>经济金融智能体设计 · 期末项目汇报<br>DONGJIA PE COST AGENT</div>
-  <h1 data-a>当前 PE 价位下，<br>该多买还是少买？</h1>
-  <div class="subt" data-a>东嘉原料成本分析智能体</div>
-  <div class="rule" data-a></div>
-  <div class="who" data-a>
-    <b>陈景溪 / 李贝瑶 / 李乐儿 / 杨颖山 / 翟旻</b><br>
-    东莞市东嘉复合材料有限公司 · 1990 年建厂<br>
-    现场展示 · 2026 年 12 月 29 日
-  </div>
-</section>
-
-<!-- 02 章节隔页，兼总目录 -->
-<section class="slide s-div" data-id="div-1" data-k="I · 项目背景" data-title="目录" data-dark>
-  <div class="ghost" aria-hidden="true">I</div>
-  <div class="divmain">
-    <div class="part" data-a>PART I / III</div>
-    <h1 data-a>项目背景</h1>
-    <div class="wrule" data-a></div>
-    <div class="hint" data-a>东嘉的采购决策痛点是什么</div>
-  </div>
-  <nav class="plist divlist" aria-label="全部部分">
-    <a data-a data-part="p1" class="cur" href="#3"><span>I</span>项目背景</a>
-    <span data-a class="idle"><b>II</b>项目内容</span>
-    <span data-a class="idle"><b>III</b>项目回测</span>
-  </nav>
-</section>
-
-<!-- 03 数据冲击：数字卡（非图表） -->
-<section class="slide" data-id="p1b-data-shock" data-k="I · 项目背景" data-title="数据冲击">
-  <div class="kicker" data-a><span class="n">I</span>数据冲击</div>
-  <h1 data-a>跌约 <b>24%</b>，又站上 <b>12200</b></h1>
-  <div class="rule" data-a></div>
-  <div class="duo">
-    <div class="col old" data-a>
-      <h4>两个数字</h4>
-      <ul>
-        <li>2025 LLDPE 期货 <span class="num">8164 → 6240</span> 元/吨 <span class="lv">[实测]</span></li>
-        <li>2026-09-11 三源现货 <span class="num">12200/12250/12238</span> 元/吨 <span class="lv">[公开]</span></li>
-        <li>卓创 2026-12-10 西安均价 <span class="num">10458</span> 元/吨 <span class="lv">[公开]</span></li>
-      </ul>
-      <div class="scope">LLDPE 期货 · 参考口径</div>
-    </div>
-    <div class="col new" data-a>
-      <h4>东嘉的难题</h4>
-      <ul>
-        <li>淋膜纸以 PE 为原料，企业自述「精准预期备货 + 稳定安全库存」<span class="lv">[公开 · 企业原始PPT]</span></li>
-        <li>企业自报壳牌 2426H 采购价 11500 元/吨 <span class="lv">[口述]</span>；公开三源均为国产料，差约 <b>350</b> 元/吨 <span class="lv">[实测]</span>，属品牌溢价，不能当同一个数</li>
-        <li>同一天三个价 + 一个自报价 —— 老板该信哪个？</li>
-      </ul>
-      <div class="scope">LDPE 2426H 现货 · 主口径</div>
-    </div>
-  </div>
-  <div class="srcline" data-a>来源：[实测] lldpe_futures_daily.csv（2025，抓取 12-08）｜[公开] 生意社 / 卓创 / 隆众，详见数据与来源说明.md｜[口述] 企业访谈 2026-12-07。期货为参考口径，现货为主口径，不合并。</div>
-</section>
-
-<!-- 04 问题：两张用户回传的真实行情截图并排，不自绘任何线 -->
-<section class="slide p2-problem" data-id="p2-problem" data-k="I · 项目背景" data-title="问题">
-  <div class="kicker" data-a><span class="n">I</span>问题</div>
-  <h1 data-a>波动摆在眼前，决策仍靠 Excel 与经验</h1>
-  <div class="rule" data-a></div>
-  <div class="p2strip" data-a>
-    <span>老板翻网站</span>
-    <span>按 BOM 手算</span>
-    <span>凭感觉猜</span>
-    <span><b>90%</b> 塑料企业采购仍用 Excel <i>[厂商主张，未独立验证]</i></span>
-  </div>
-  <div class="figpair figwide" data-a>
-    <figure class="figcard">
-      <img data-src="images/S1-ldpe-2426h-20260911.png" alt="生意社 2026-09-11 塑料原料价格曲线对比图，正文含 LDPE(2426H) 9 月 11 日均价 12200 元/吨">
-      <figcaption><b>现货 · 主口径</b>　生意社现货通 2026-09-11｜正文含 LDPE(2426H) 12200 元/吨</figcaption>
-    </figure>
-    <figure class="figcard">
-      <img data-src="images/S2-lldpe-futures-2026.png" alt="新浪财经 塑料 L0 日K 线图，图示 2026 年 1 至 4 月，页面快照 2026-12-15">
-      <figcaption><b>期货 · 参考口径</b>　新浪财经 L0 日K｜快照 2026-12-15、图示 2026/1–4（非 2025 年区间）</figcaption>
-    </figure>
-  </div>
-  <div class="foot-hook" data-a>买贵了吃掉利润，买早了库存减值 —— 东嘉老板却只能凭经验拍板。</div>
-  <div class="srcline" data-a>来源：[公开] 生意社 100ppi 2026-09-11｜新浪财经 塑料 L0 日K（截图 2026-12-15）｜卓创 / 隆众见数据与来源说明.md｜[厂商主张，未独立验证] 智邦国际 2026-11-03。两图口径分开，不连成一条曲线。</div>
-</section>
-
-<!-- 05 定位 -->
-<section class="slide" data-id="p3-positioning" data-k="I · 项目背景" data-title="定位">
-  <div class="kicker" data-a><span class="n">I</span>定位</div>
-  <h1 data-a>只做一件事：每天自动跑的 PE 采购决策助手</h1>
-  <div class="rule" data-a></div>
-  <div class="duo">
-    <div class="col old" data-a>
-      <h4>竞品坐标</h4>
-      <ul>
-        <li>Excel 手工 <span class="lv">90% 塑料厂现状 · [厂商主张]</span></li>
-        <li><b>本项目的空白带</b></li>
-        <li>几十万 ERP</li>
-      </ul>
-    </div>
-    <div class="col new" data-a>
-      <h4>人机分工</h4>
-      <ul>
-        <li>智能体出建议 + 理由 + 备选动作</li>
-        <li><em>人做最终决策并留痕</em></li>
-        <li>使用者 = 东嘉老板（决策者）、采购员（信息接收者）</li>
-      </ul>
-    </div>
-  </div>
-  <div class="takeaway" data-a>不预测 / 不下单 / 不报价 —— 边界先划清楚。</div>
-  <div class="srcline" data-a>来源：[行业主张] 方案 §六（2026-12-03 两轮搜索，未穷举）｜[厂商主张] 万达宝 / 智邦国际公开材料。</div>
-</section>
-
-</div><!-- /stage -->
-
-<script>
-(function(){
-  const $=id=>document.getElementById(id);
-  const stage=$('stage');
-  const slides=[...document.querySelectorAll('.slide')];
-  const N=slides.length;
-  const pn=$('pn'), kick=$('kick'), bar=$('bar');
-  const prevBtn=$('prev'), nextBtn=$('next');
-  $('tot').textContent=N;
-  let cur=-1;
-
-  // ☰ 与 T 回到总目录：优先第一张章节隔页（它兼作总目录），没有隔页才找 s-toc。
-  // 不要写死 go(1)：一旦在封面后插页，按钮就指错地方
-  const home=Math.max(0,
-    slides.findIndex(s=>s.classList.contains('s-div')) >= 0
-      ? slides.findIndex(s=>s.classList.contains('s-div'))
-      : slides.findIndex(s=>s.classList.contains('s-toc')));
-
-  slides.forEach(s=>{
-    s.querySelectorAll('[data-a]').forEach((el,i)=>el.style.setProperty('--i',Math.min(i,12)));
-    s.setAttribute('aria-hidden','true'); s.inert=true;
-  });
-
-  // 当前页与相邻页的图片按需加载：大图不内嵌，用 <img data-src="images/x.png">
-  function preload(n){
-    for(let i=Math.max(0,n-1);i<=Math.min(N-1,n+1);i++)
-      slides[i].querySelectorAll('[data-src]').forEach(el=>{
-        el.src=el.dataset.src; el.removeAttribute('data-src');
-      });
-  }
-
-  /* 隔页之间换页：右侧部分列表从旧位置平滑移到新位置（FLIP），其余内容淡出淡入。
-     两页都有 .plist 时才启用；prefers-reduced-motion 或 .no-motion 下直接跳过 */
-  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-  let morphEnd=null;
-  const canMorph=(a,b)=>a&&!reduceMotion.matches&&!document.querySelector('.no-motion')&&
-    a.querySelector('.plist')&&b.querySelector('.plist');
-  function listRects(s){
-    const m={};
-    s.querySelectorAll('.plist a').forEach(a=>{m[a.dataset.part]=a.getBoundingClientRect();});
-    return m;
-  }
-  function morph(from,to,first){
-    // 新页其余内容晚一点浮现，等列表先移开，避免列表横穿标题
-    to.querySelectorAll('[data-a]').forEach(el=>{
-      if(!el.closest('.plist'))el.style.animationDelay='calc(var(--i,0)*95ms + 520ms)';
-    });
-    const k=stage.getBoundingClientRect().width/1280;   // 舞台缩放系数，换算回 1280 坐标系
-    const items=[...to.querySelectorAll('.plist a')];
-    const fading=[...from.querySelectorAll('[data-a]')].filter(el=>!el.closest('.plist'));
-    fading.forEach(el=>{el.style.animation='none';el.style.opacity='1';});
-    from.classList.add('morph-out'); to.classList.add('morph-in');
-    items.forEach(a=>{
-      a.style.animation='none'; a.style.opacity='1';
-      const f=first[a.dataset.part], l=a.getBoundingClientRect();
-      if(!f||!l.height)return;
-      if(a.classList.contains('cur'))a.classList.add('pre');
-      a.style.transition='none'; a.style.transformOrigin='0 0';
-      a.style.transform=`translate(${(f.left-l.left)/k}px,${(f.top-l.top)/k}px) scale(${f.height/l.height})`;
-    });
-    to.offsetWidth;                                     // 强制回流，让上面的起始位置生效
-    fading.forEach(el=>{el.style.transition='opacity .45s ease';el.style.opacity='0';});
-    items.forEach(a=>{
-      a.style.transition='transform 1s cubic-bezier(.65,.05,.36,1),color .8s ease .2s,background-color .8s ease .2s';
-      a.style.transform=''; a.classList.remove('pre');
-    });
-    const timer=setTimeout(()=>{if(morphEnd)morphEnd();},1050);
-    morphEnd=()=>{
-      clearTimeout(timer); morphEnd=null;
-      to.classList.remove('morph-in'); from.classList.remove('morph-out');
-      items.forEach(a=>{a.style.transition=a.style.transformOrigin=a.style.transform='';a.classList.remove('pre');});
-      fading.forEach(el=>{el.style.animation=el.style.opacity=el.style.transition='';});
+  <script>
+    const initialGranularity = new URLSearchParams(location.search).get("grain");
+    const state = { data: null, loading: false, stockMaterial: "pe", marketRange: "6m", marketGranularity: initialGranularity === "weekly" ? "weekly" : "daily", dataTab: null };
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    const num = (value, digits = 0) => Number(value).toLocaleString("zh-CN", {minimumFractionDigits: digits, maximumFractionDigits: digits});
+    const todayString = () => {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
     };
-  }
+    const addDays = (text, amount) => {
+      const date = new Date(`${text}T00:00:00`);
+      date.setDate(date.getDate()+amount);
+      return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+    };
+    const daysBetween = (from, to) => Math.round((new Date(`${to}T00:00:00`) - new Date(`${from}T00:00:00`)) / 86400000);
+    const actionText = {补货:"建议补货", "不补":"暂不补货", 分批:"建议分批采购"};
+    const observationLabels = {
+      production: {stopped:"停工", below_normal:"低于正常", normal:"正常", above_normal:"高于正常"},
+      finished_goods: {low:"偏少", normal:"正常", high:"偏多"},
+      orders: {strong_decrease:"明显减少", decrease:"略减", stable:"稳定", increase:"略增", strong_increase:"明显增加"}
+    };
+    const tierClass = tier => ({低位:"low",中位:"mid",高位:"high"}[tier] || "neutral");
 
-  function go(n){
-    n=Number.isFinite(n)?Math.max(0,Math.min(N-1,Math.round(n))):0;
-    preload(n);
-    if(n!==cur){
-      if(morphEnd)morphEnd();
-      const from=cur>=0?slides[cur]:null, to=slides[n];
-      const first=canMorph(from,to)?listRects(from):null;
-      if(from){
-        from.classList.remove('active'); from.setAttribute('aria-hidden','true'); from.inert=true;
-        from.querySelectorAll('video').forEach(v=>v.pause());   // 离开该页暂停视频
-        from.querySelectorAll('.plist a').forEach(a=>{a.style.animation=a.style.opacity='';});
-        from.querySelectorAll('[data-a]').forEach(el=>{el.style.animationDelay='';});
+    function toast(message, type="ok") {
+      const element = $("#toast");
+      element.textContent = message;
+      element.className = `toast show ${type === "error" ? "error" : ""}`;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => element.classList.remove("show"), 3600);
+    }
+    function message(id, text, type="") {
+      const element = $(id);
+      element.textContent = text;
+      element.className = `form-message ${type}`;
+    }
+    function busy(button, flag, text) {
+      if (!button.dataset.label) button.dataset.label = button.textContent;
+      button.disabled = flag;
+      button.textContent = flag ? text : button.dataset.label;
+    }
+    function setEntryStatus(selector, text, tone="") {
+      const element=$(selector);
+      if(!element) return;
+      element.textContent=text;
+      element.className=`entry-status${tone?` ${tone}`:""}`;
+    }
+
+    const DATA_PANELS = {
+      hub: ["data-status", "register-hub"],
+      quote: ["quote-section"],
+      close: ["daily-close-section", "data-overview"],
+      observe: ["observation-section"],
+      history: ["record-history", "baseline"]
+    };
+    const SECTION_TO_PANEL = Object.fromEntries(
+      Object.entries(DATA_PANELS).flatMap(([panel, ids]) => ids.map(id => [id, panel]))
+    );
+    function activateDataTab(panel) {
+      if (!(panel in DATA_PANELS)) panel = "hub";
+      state.dataTab = panel;
+      $$("#view-data .data-tab").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === panel));
+      Object.entries(DATA_PANELS).forEach(([key, ids]) => {
+        const show = key === panel;
+        ids.forEach(id => { const element = document.getElementById(id); if (element) element.hidden = !show; });
+      });
+    }
+    function panelForTarget(selector) {
+      const id = String(selector || "").replace(/^#/, "");
+      if (!id) return null;
+      if (SECTION_TO_PANEL[id]) return SECTION_TO_PANEL[id];
+      if (id.startsWith("quote")) return "quote";
+      if (id.startsWith("close")) return "close";
+      if (id.startsWith("observation")) return "observe";
+      if (id.startsWith("record-history") || id.startsWith("history")) return "history";
+      return null;
+    }
+
+    function activateView(view) {
+      const allowed = ["today","market","cost","data"];
+      if (!allowed.includes(view)) view = "today";
+      $$(".view").forEach(element => element.classList.toggle("active", element.dataset.view === view));
+      $$("[data-nav]").forEach(element => element.classList.toggle("active", element.dataset.nav === view));
+      if (view === "data" && !state.dataTab) activateDataTab("hub");
+      window.scrollTo({top: 0, behavior: "instant"});
+    }
+
+    const TOUR_KEY = "dongjia_onboarding_v1";
+    let tourActive = false;
+    let tourStep = 0;
+    const tourSteps = () => [
+      {
+        view: "today",
+        selector: "#today-content .status-strip",
+        title: "先看今天能不能决策",
+        text: "这里显示公开行情、企业报价和 PE 库存是否可用。只要有一项待确认，系统就不会给出采购数量，并会告诉你还缺什么。系统不会自动下单。"
+      },
+      {
+        view: "market",
+        selector: "#market-content .chart-toolbar",
+        title: "公开行情用来观察市场",
+        text: "点击“日度 / 周度”切换走势，也可以选择近 1 月到全部。这里显示的是国产 PE 公开价格，只说明市场环境，不等于东嘉壳牌的采购价。"
+      },
+      {
+        view: "data",
+        selector: "#quote-section",
+        title: "供应商报价登记在这里",
+        text: state.data?.public_demo
+          ? "公开演示环境只读，不能修改报价。授权内部版中，供应商今天报多少钱一吨、有效期到哪天，都在这里填写。"
+          : "供应商今天报多少钱一吨、报价日期和有效期，都在这里填写。保存后，系统会用新报价重新计算成本和利润。"
+      },
+      {
+        view: "data",
+        selector: "#daily-close-section",
+        title: "每天确认一次实际用量和到货",
+        text: state.data?.public_demo
+          ? "公开演示环境只读，不能提交库存。授权内部版中，每天实际用了多少 PE、验收到多少 PE，都在这里确认。"
+          : "每天实际用了多少 PE、验收到多少 PE，都在这里确认。没有生产或没有到货就填 0，系统不会按平均数自动扣库存。"
       }
-      cur=n;
-      to.classList.add('active'); to.setAttribute('aria-hidden','false'); to.inert=false;
-      stage.classList.toggle('dark',to.hasAttribute('data-dark'));
-      if(first)morph(from,to,first);
+    ];
+
+    function openHelp() {
+      const dialog = $("#help-dialog");
+      if (!dialog.open) dialog.showModal();
     }
-    pn.textContent=String(cur+1).padStart(2,'0');
-    kick.textContent=slides[cur].dataset.k||'';
-    bar.style.width=((cur+1)/N*100)+'%';
-    if(prevBtn)prevBtn.disabled=cur===0;
-    if(nextBtn)nextBtn.disabled=cur===N-1;
-    if(slides[cur].dataset.title)document.title=(cur+1)+' · '+slides[cur].dataset.title;
-    if(location.hash!=='#'+(cur+1))history.replaceState(null,'','#'+(cur+1));
-  }
-
-  // 底部进度条拖拽选页（pointer 事件，触屏同样可用）
-  const scrub=$('scrub'),tip=$('tip'),ticks=$('ticks');
-  ticks.style.backgroundSize=(100/N)+'% 100%';
-  let dragging=false;
-  const idxFromX=e=>{
-    const r=stage.getBoundingClientRect();
-    return Math.max(0,Math.min(N-1,Math.floor((e.clientX-r.left)/r.width*N)));
-  };
-  function showTip(i){
-    tip.style.left=Math.max(200,Math.min(1080,(i+.5)/N*1280))+'px';
-    tip.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b><span></span>';
-    tip.lastChild.textContent=slides[i].dataset.title||slides[i].dataset.k||'';
-  }
-  scrub.addEventListener('pointerenter',e=>{stage.classList.add('scrubbing');showTip(idxFromX(e));});
-  scrub.addEventListener('pointerleave',()=>{if(!dragging)stage.classList.remove('scrubbing');});
-  scrub.addEventListener('pointermove',e=>{const i=idxFromX(e);showTip(i);if(dragging)go(i);});
-  scrub.addEventListener('pointerdown',e=>{
-    e.preventDefault();dragging=true;scrub.setPointerCapture(e.pointerId);
-    stage.classList.add('scrubbing');const i=idxFromX(e);showTip(i);go(i);
-  });
-  const endDrag=e=>{
-    if(!dragging)return;
-    dragging=false;
-    if(e.pointerType!=='mouse'||!scrub.matches(':hover'))stage.classList.remove('scrubbing');
-  };
-  scrub.addEventListener('pointerup',endDrag);
-  scrub.addEventListener('pointercancel',endDrag);
-
-  addEventListener('keydown',e=>{
-    if(e.target.closest('input,textarea,select,[contenteditable="true"]'))return;
-    // 焦点在目录卡片或按钮上时，Enter/空格交给链接本身
-    if(e.target.closest('a,button')&&(e.key==='Enter'||e.key===' '))return;
-    if(e.metaKey||e.ctrlKey||e.altKey)return;
-    const k=e.key;
-    if(['ArrowRight','ArrowDown','PageDown',' '].includes(k)){e.preventDefault();go(cur+1);}
-    else if(['ArrowLeft','ArrowUp','PageUp'].includes(k)){e.preventDefault();go(cur-1);}
-    else if(k==='Home'){e.preventDefault();go(0);}
-    else if(k==='End'){e.preventDefault();go(N-1);}
-    else if(k==='t'||k==='T')go(home);
-    else if(k==='f'||k==='F'){
-      // 全屏整页而不是舞台，舞台仍按窗口等比缩放
-      if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});
-      else document.exitFullscreen?.();
+    function closeHelp() {
+      const dialog = $("#help-dialog");
+      if (dialog.open) dialog.close();
     }
-  });
-  nextBtn.addEventListener('click',()=>go(cur+1));
-  prevBtn.addEventListener('click',()=>go(cur-1));
-  $('toc').addEventListener('click',()=>go(home));
+    function tourSeen() {
+      try { return localStorage.getItem(TOUR_KEY) === "done"; } catch { return false; }
+    }
+    function maybeStartTour() {
+      const force = new URLSearchParams(location.search).get("tour");
+      if (force === "1" || (!tourSeen() && force !== "0")) startTour(true);
+    }
+    function startTour(restart = false) {
+      if (!state.data) return;
+      closeHelp();
+      tourActive = true;
+      tourStep = 0;
+      showTourStep(0);
+    }
+    function finishTour() {
+      tourActive = false;
+      try { localStorage.setItem(TOUR_KEY, "done"); } catch {}
+      ["#tour-blocker", "#tour-spot", "#tour-card"].forEach(id => { $(id).hidden = true; });
+    }
+    function tourMove(delta) {
+      if (!tourActive) return;
+      const next = tourStep + delta;
+      if (next < 0) return;
+      if (next >= tourSteps().length) { finishTour(); return; }
+      showTourStep(next);
+    }
+    function showTourStep(index) {
+      const steps = tourSteps();
+      const step = steps[index];
+      if (!step) { finishTour(); return; }
+      tourStep = index;
+      if (history.replaceState) history.replaceState(null, "", `#${step.view}`);
+      activateView(step.view);
+      if (step.view === "data") {
+        const panel = panelForTarget(step.selector);
+        if (panel) activateDataTab(panel);
+      }
+      $("#tour-count").textContent = `引导 ${index + 1} / ${steps.length}`;
+      $("#tour-title").textContent = step.title;
+      $("#tour-text").textContent = step.text;
+      $("#tour-dots").innerHTML = steps.map((_,i)=>`<i class="${i===index?"active":""}"></i>`).join("");
+      $("#tour-back").disabled = index === 0;
+      $("#tour-next").textContent = index === steps.length - 1 ? "开始使用" : "下一步";
+      $("#tour-blocker").hidden = false;
+      $("#tour-spot").hidden = false;
+      $("#tour-card").hidden = false;
+      requestAnimationFrame(() => {
+        const target = $(step.selector);
+        if (target) target.scrollIntoView({behavior:"smooth", block:"center"});
+        setTimeout(positionTour, 320);
+      });
+    }
+    function positionTour() {
+      if (!tourActive) return;
+      const step = tourSteps()[tourStep];
+      const target = step ? $(step.selector) : null;
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      const spot = $("#tour-spot"), card = $("#tour-card");
+      const pad = 6;
+      const left = Math.max(6, rect.left - pad);
+      const top = Math.max(6, rect.top - pad);
+      const right = Math.min(window.innerWidth - 6, rect.right + pad);
+      const bottom = Math.min(window.innerHeight - 6, rect.bottom + pad);
+      Object.assign(spot.style, {left:`${left}px`, top:`${top}px`, width:`${Math.max(0,right-left)}px`, height:`${Math.max(0,bottom-top)}px`});
+      if (window.innerWidth <= 820) {
+        card.style.left = ""; card.style.top = ""; card.style.bottom = "";
+        return;
+      }
+      const cw = card.offsetWidth, ch = card.offsetHeight;
+      let tipLeft = right + 18;
+      if (tipLeft + cw > window.innerWidth - 14) tipLeft = Math.max(14, Math.min(window.innerWidth - cw - 14, rect.left + rect.width / 2 - cw / 2));
+      let tipTop = Math.max(14, Math.min(window.innerHeight - ch - 14, top + Math.min(rect.height / 2, 170) - ch / 2));
+      card.style.left = `${tipLeft}px`;
+      card.style.top = `${tipTop}px`;
+    }
+    window.addEventListener("resize", positionTour);
+    window.addEventListener("scroll", positionTour, {passive:true});
+    document.addEventListener("keydown", event => {
+      if (!tourActive) return;
+      if (event.key === "Escape") finishTour();
+      if (event.key === "ArrowRight") tourMove(1);
+      if (event.key === "ArrowLeft") tourMove(-1);
+    });
 
-  let wl=0;
-  addEventListener('wheel',e=>{
-    if(Math.abs(e.deltaY)<30||Date.now()-wl<650)return;
-    wl=Date.now();go(cur+(e.deltaY>0?1:-1));
-  },{passive:true});
+    const PRACTICE_KEY = "dongjia_interactive_practice_v1";
+    let practiceActive = false;
+    let practiceStep = 0;
+    let practiceData = {quote_price:"",stock_tons:"",daily_use:"",result:null};
 
-  let tx=0,ty=0,swipe=false;
-  stage.addEventListener('touchstart',e=>{
-    swipe=!e.target.closest('a,button,input,#scrub');
-    tx=e.changedTouches[0].clientX;ty=e.changedTouches[0].clientY;
-  },{passive:true});
-  stage.addEventListener('touchend',e=>{
-    if(!swipe)return;
-    const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
-    if(Math.max(Math.abs(dx),Math.abs(dy))<50)return;
-    go(cur+((Math.abs(dx)>Math.abs(dy)?dx:dy)<0?1:-1));
-  },{passive:true});
+    function practiceSeen() {
+      try { return localStorage.getItem(PRACTICE_KEY) === "done"; } catch { return false; }
+    }
+    function maybeStartPractice() {
+      const mode = new URLSearchParams(location.search).get("tour");
+      if (mode === "1" || (!practiceSeen() && mode !== "0")) startPractice();
+    }
+    function startPractice() {
+      if (!state.data) return;
+      closeHelp();
+      practiceActive = true;
+      practiceStep = 0;
+      practiceData = {quote_price:"",stock_tons:"",daily_use:"",result:null};
+      $("#tour-blocker").hidden = false;
+      $("#tour-card").hidden = false;
+      document.body.style.overflow = "hidden";
+      renderPractice();
+    }
+    function closePractice(markDone = true) {
+      practiceActive = false;
+      if (markDone) try { localStorage.setItem(PRACTICE_KEY, "done"); } catch {}
+      ["#tour-blocker", "#tour-card"].forEach(id => { $(id).hidden = true; });
+      document.body.style.overflow = "";
+    }
+    function enterRealPage() {
+      closePractice(true);
+      history.replaceState(null, "", "#today");
+      activateView("today");
+    }
+    function practiceProgress(step) {
+      return `<div class="game-progress" aria-hidden="true">${[0,1,2,3,4].map(i=>`<i class="${i<Math.min(step,5)?"done":i===step?"active":""}"></i>`).join("")}</div>`;
+    }
+    function practiceHead(title, text) {
+      return `<div class="tour-top"><span class="tour-count">互动练习 · 第 ${Math.min(practiceStep+1,5)} 关 / 5</span><button class="tour-skip" type="button" onclick="closePractice()">跳过练习</button></div>
+        <h3 id="tour-title">${title}</h3><p>${text}</p>`;
+    }
+    function renderPractice() {
+      const box = $("#tour-content");
+      const q = state.data?.quantile || {};
+      if (practiceStep === 0) {
+        box.innerHTML = `${practiceHead("先确认今天的市场行情","系统已经自动取得国产 PE 公开价格。请先看懂这一条，再进入自己的数据。")}
+          ${practiceProgress(0)}
+          <div class="game-summary"><div><span>公开参考价</span><strong>${num(q.price,2)} 元/吨</strong></div><div><span>观测日期</span><strong>${esc(q.observation_date||"—")}</strong></div><div><span>历史位置</span><strong>${esc(q.tier||"—")} · ${((q.quantile||0)*100).toFixed(1)}%</strong></div></div>
+          <p class="game-explain">这是国产公开行情，只帮助判断市场环境，不是供应商给东嘉的报价。</p>
+          <div class="game-actions"><span></span><button class="game-primary" type="button" onclick="practiceNext()">确认行情，继续 →</button></div>`;
+      } else if (practiceStep === 1) {
+        box.innerHTML = `${practiceHead("输入一笔供应商报价","请填写供应商给东嘉的壳牌 PE 报价。这里只是练习，不会写入真实报价记录。")}
+          ${practiceProgress(1)}
+          <div class="game-field"><label for="practice-quote">供应商报价是多少？</label><div class="game-input-row"><input id="practice-quote" type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(practiceData.quote_price)}" placeholder="请输入数字"><span>元/吨</span></div><p class="game-hint">例如可以输入 11000；这是练习示例，不是企业真实报价。</p></div>
+          <p class="game-explain">这个价格决定东嘉每吨 PE 原料花多少钱。它和上面的公开行情不是同一个价格。</p>
+          <div class="game-error" id="practice-error" role="alert"></div>
+          <div class="game-actions"><button class="game-secondary" type="button" onclick="practiceBack()">← 上一步</button><button class="game-primary" type="button" onclick="confirmPracticeQuote()">确认报价，继续 →</button></div>`;
+      } else if (practiceStep === 2) {
+        box.innerHTML = `${practiceHead("输入现场实际 PE 库存","请填写仓库现场实际还有多少吨 PE。这个数决定现在缺不缺货。")}
+          ${practiceProgress(2)}
+          <div class="game-field"><label for="practice-stock">现场实际 PE 库存</label><div class="game-input-row"><input id="practice-stock" type="number" inputmode="decimal" min="0" step="0.1" value="${esc(practiceData.stock_tons)}" placeholder="请输入数字"><span>吨</span></div><p class="game-hint">练习可以输入 10，表示现场有 10 吨 PE。</p></div>
+          <p class="game-explain">库存不是系统猜出来的。以后在真实页面里，要按现场实际盘点数量填写。</p>
+          <div class="game-error" id="practice-error" role="alert"></div>
+          <div class="game-actions"><button class="game-secondary" type="button" onclick="practiceBack()">← 上一步</button><button class="game-primary" type="button" onclick="confirmPracticeStock()">确认库存，继续 →</button></div>`;
+      } else if (practiceStep === 3) {
+        box.innerHTML = `${practiceHead("输入计划每天用多少 PE","请填写厂里平均每天计划使用多少吨 PE。它用来估算现有库存还能支持多少天。")}
+          ${practiceProgress(3)}
+          <div class="game-field"><label for="practice-daily">计划每天 PE 用量</label><div class="game-input-row"><input id="practice-daily" type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(practiceData.daily_use)}" placeholder="请输入数字"><span>吨/天</span></div><p class="game-hint">例如库存 10 吨、每天计划用 1 吨，可用 10 天。</p></div>
+          <p class="game-explain">可用天数 = 实际库存 ÷ 计划日用量。这里只用于计划和估算，系统不会按它自动扣库存。</p>
+          <div class="game-error" id="practice-error" role="alert"></div>
+          <div class="game-actions"><button class="game-secondary" type="button" onclick="practiceBack()">← 上一步</button><button class="game-primary" type="button" onclick="confirmPracticeDaily()">确认日用量，继续 →</button></div>`;
+      } else if (practiceStep === 4) {
+        const days = Number(practiceData.stock_tons) / Number(practiceData.daily_use);
+        box.innerHTML = `${practiceHead("核对三项练习输入","确认下列数值是否正确。点击“生成练习建议卡”后，会按与真实页面相同的规则计算一次。")}
+          ${practiceProgress(4)}
+          <div class="game-summary"><div><span>供应商练习报价</span><strong>${num(practiceData.quote_price,2)} 元/吨</strong></div><div><span>现场练习库存</span><strong>${num(practiceData.stock_tons,2)} 吨</strong></div><div><span>计划日用量</span><strong>${num(practiceData.daily_use,2)} 吨/天</strong></div><div><span>估算可用天数</span><strong>${num(days,1)} 天</strong></div></div>
+          <div class="game-error" id="practice-error" role="alert"></div>
+          <div class="game-actions"><button class="game-secondary" type="button" onclick="practiceBack()">← 上一步</button><button class="game-primary" id="practice-generate" type="button" onclick="generatePractice()">生成练习建议卡 →</button></div>`;
+      } else {
+        const r = practiceData.result;
+        const action = actionText[r.action] || r.action;
+        box.innerHTML = `<div class="tour-top"><span class="tour-count">练习完成 · 建议卡已生成</span><button class="tour-skip" type="button" onclick="enterRealPage()">关闭</button></div>
+          <h3 id="tour-title">这一次练习完成了</h3><p>你确认了市场行情，并亲手输入了供应商报价、实际库存和计划日用量。</p>
+          ${practiceProgress(5)}
+          <div class="practice-card"><div class="result-label">练习建议卡 · 不写入企业记录</div><h4>${esc(action)}</h4><div class="result-qty">${Number(r.quantity_tons)>0?`规则测算 ${num(r.quantity_tons,1)} 吨`:"规则测算数量 0 吨"}</div><div class="practice-grid"><div><span>按练习报价的吨成本</span><strong>${num(r.unit_cost,0)} 元</strong></div><div><span>毛利空间</span><strong>${num(r.gross_margin,0)} 元/吨</strong></div><div><span>库存可用天数</span><strong>${num(r.inventory_days,1)} 天</strong></div></div><p>${esc(r.reason)}。</p></div>
+          <p class="game-explain">建议动作来自国产公开行情和库存规则；成本和毛利按你刚才输入的练习报价测算。真实页面会保存企业确认的记录，这里不会保存。当前公开行情仍只作为市场参考。</p>
+          <div class="game-actions"><button class="game-secondary" type="button" onclick="startPractice()">再做一次</button><button class="game-primary" type="button" onclick="enterRealPage()">完成练习，开始使用 →</button></div>`;
+      }
+      if ([1,2,3].includes(practiceStep)) setTimeout(()=>$("#tour-content input")?.focus(), 30);
+    }
+    function practiceBack() {
+      if (practiceStep <= 0) return;
+      practiceStep -= 1;
+      renderPractice();
+    }
+    function practiceNext() {
+      practiceStep = Math.min(4, practiceStep + 1);
+      renderPractice();
+    }
+    function practiceNumber(inputId, label, allowZero = false) {
+      const raw = $(inputId)?.value.trim();
+      const value = Number(raw);
+      if (raw === "" || !Number.isFinite(value)) { $("#practice-error").textContent = `请输入${label}`; return null; }
+      if (allowZero ? value < 0 : value <= 0) { $("#practice-error").textContent = `${label}${allowZero ? "不能小于 0" : "必须大于 0"}`; return null; }
+      return value;
+    }
+    function confirmPracticeQuote() {
+      const value = practiceNumber("#practice-quote", "供应商报价");
+      if (value == null) return;
+      practiceData.quote_price = value; practiceStep = 2; renderPractice();
+    }
+    function confirmPracticeStock() {
+      const value = practiceNumber("#practice-stock", "现场库存", true);
+      if (value == null) return;
+      practiceData.stock_tons = value; practiceStep = 3; renderPractice();
+    }
+    function confirmPracticeDaily() {
+      const value = practiceNumber("#practice-daily", "计划日用量");
+      if (value == null) return;
+      practiceData.daily_use = value; practiceStep = 4; renderPractice();
+    }
+    async function generatePractice() {
+      const button = $("#practice-generate");
+      if (button) { button.disabled = true; button.textContent = "正在生成…"; }
+      try {
+        practiceData.result = await postJSON("/api/tutorial/analyze", {quote_price:practiceData.quote_price,stock_tons:practiceData.stock_tons,daily_use:practiceData.daily_use});
+        practiceStep = 5;
+        renderPractice();
+      } catch (error) {
+        $("#practice-error").textContent = error.message;
+        if (button) { button.disabled = false; button.textContent = "生成练习建议卡 →"; }
+      }
+    }
+    document.addEventListener("keydown", event => {
+      if (!practiceActive) return;
+      if (event.key === "Escape") closePractice();
+      if (event.key === "Enter" && event.target.tagName === "INPUT") {
+        event.preventDefault();
+        if (practiceStep === 1) confirmPracticeQuote();
+        if (practiceStep === 2) confirmPracticeStock();
+        if (practiceStep === 3) confirmPracticeDaily();
+      }
+    });
 
-  function fit(){
-    const s=Math.min(innerWidth/1280,innerHeight/720);
-    stage.style.transform=`translate(-50%,-50%) scale(${s})`;
-  }
-  addEventListener('resize',fit);fit();
+    const LIVE_GUIDE_KEY = "dongjia_live_guide_v1";
+    let liveGuideActive = false;
+    let liveGuideStep = 0;
 
-  // #页码 或 #内容ID 直达；目录卡片点击与浏览器后退都经 hashchange 进 go()，
-  // go() 用 replaceState 更新地址，不会触发循环事件
-  function readHash(){
-    const h=decodeURIComponent(location.hash.slice(1));
-    if(/^\d+$/.test(h))return Number(h)-1;
-    return Math.max(0,slides.findIndex(s=>s.dataset.id===h));
-  }
-  addEventListener('hashchange',()=>go(readHash()));
-  go(readHash());
-  window.deck={go,get current(){return cur;},count:N};
-})();
-</script>
+    function liveGuideSeen() {
+      try { return localStorage.getItem(LIVE_GUIDE_KEY) === "done"; } catch { return false; }
+    }
+    function maybeStartLiveGuide() {
+      const params = new URLSearchParams(location.search);
+      const mode = params.get("guide") || params.get("tour");
+      if (mode === "1" || (!liveGuideSeen() && mode !== "0")) startLiveGuide();
+    }
+    function liveGuideSteps() {
+      const numeric = (selector, label, allowZero = false) => () => {
+        const raw = $(selector)?.value.trim();
+        const value = Number(raw);
+        if (raw === "" || !Number.isFinite(value)) return `请先填写${label}`;
+        if (allowZero ? value < 0 : value <= 0) return `${label}${allowZero ? "不能小于 0" : "必须大于 0"}`;
+        return "";
+      };
+      const text = (selector, label) => () => ($(selector)?.value.trim() ? "" : `请先填写${label}`);
+      return [
+        {view:"today", target:"#today-content .decision", badge:"先看结论", title:"这里就是今天的采购结论", text:"它会随着你下面填写的数据重新计算。现在先看一遍，稍后完成真实录入后再回到这里。", next:"知道了，开始登记"},
+        {view:"data", target:"#quote-price", badge:"企业报价 · 1/9", title:"输入供应商报价", text:"请在真实输入框里填写供应商给东嘉的壳牌 PE 报价，单位是元/吨。保存后会写入本机报价历史。", validate:numeric("#quote-price","供应商报价")},
+        {view:"data", target:"#quote-unit", badge:"企业报价 · 2/9", title:"确认报价单位", text:"供应商通常报“元/吨”。如果对方报的是元/公斤，请在这里切换，系统会统一换算成元/吨。"},
+        {view:"data", target:"#quote-brand", badge:"企业报价 · 3/9", title:"确认 PE 牌号", text:"这里写实际采购牌号，例如壳牌 2426H。牌号不同，价格不能直接放在一起比较。", validate:text("#quote-brand","PE 牌号")},
+        {view:"data", target:"#quote-supplier", badge:"企业报价 · 4/9", title:"填写供应商", text:"这里写给东嘉报价的供应商。不同供应商的价格条件可能不同，所以要保留来源。", validate:text("#quote-supplier","供应商")},
+        {view:"data", target:"#quote-date", badge:"企业报价 · 5/9", title:"确认报价日期", text:"填写供应商是哪一天报的价格。旧报价不能当作今天的新报价。", validate:text("#quote-date","报价日期")},
+        {view:"data", target:"#quote-valid", badge:"企业报价 · 6/9", title:"确认有效期", text:"填写这个报价最晚到哪一天仍然有效。超过有效期后，系统会把报价标为待确认或已过期。", validate:()=>{const a=$("#quote-date").value,b=$("#quote-valid").value;if(!b)return"请填写有效期";return b<a?"有效期不能早于报价日期":"";}},
+        {view:"data", target:"#quote-tax", badge:"企业报价 · 7/9", title:"确认是否含税费", text:"报价包含税费就勾选；没有确认或未包含就不要勾。不同税费口径不能直接比较。"},
+        {view:"data", target:"#quote-freight", badge:"企业报价 · 8/9", title:"确认是否含运费", text:"供应商报价已经包含送到东嘉的运费就勾选；没有包含就留空。"},
+        {view:"data", target:"#quote-confirm", badge:"企业报价 · 9/9", title:"确认报价信息真实", text:"检查以上内容后，请勾选这个真实确认框，表示已与供应商核对报价和有效期。", validate:()=>$("#quote-confirm").checked?"":"请勾选“已与供应商确认上述报价和有效期”"},
+        {view:"data", target:"#quote-form button[type='submit']", badge:"企业报价 · 提交", title:"点击真实按钮保存报价", text:"现在请在网页上点击这个高亮按钮。保存成功后，本机报价历史会增加一条记录，流程才会继续。", action:true, event:"quote_saved"},
+        {view:"data", target:"#close-material", badge:"库存确认 · 1/7", title:"选择要确认的库存", text:"这里可以选择 PE 原料或原纸。本次操作请选择 PE 原料，两类库存分别记录。", validate:()=>$("#close-material").value==="pe"?"":"本次指引请选择 PE 原料"},
+        {view:"data", target:"#close-date", badge:"库存确认 · 2/7", title:"确认业务日期", text:"填写这次实际领用和到货对应的日期，默认是今天。", validate:text("#close-date","业务日期")},
+        {view:"data", target:"#close-usage", badge:"库存确认 · 3/7", title:"填写当天实际用了多少 PE", text:"只填 PE 原料实际领用吨数，不要填原纸。当天没有生产就填 0。", validate:numeric("#close-usage","PE 实际领用量",true)},
+        {view:"data", target:"#close-received", badge:"库存确认 · 4/7", title:"填写当天实际验收入库多少 PE", text:"只填已经验收入库的 PE 吨数。没有到货填 0，预计明天到货也不能提前计入。", validate:numeric("#close-received","PE 验收入库量",true)},
+        {view:"data", target:"#close-confirm", badge:"库存确认 · 5/7", title:"核对实际库存变动", text:"确认上面的实际领用和实际到货已经核对无误，请勾选真实确认框。", validate:()=>$("#close-confirm").checked?"":"请勾选“已核对现场 PE 领用与 PE 验收入库记录”"},
+        {view:"data", target:"#close-form button[type='submit']", badge:"库存确认 · 提交", title:"点击真实按钮完成库存日结", text:"现在点击这个高亮按钮。保存成功后，系统会按“上日库存＋验收入库－实际领用”计算今日库存。", action:true, event:"inventory_saved"},
+        {view:"today", target:"#today-content .decision", badge:"完成 · 查看结果", title:"这是刚刚重新计算的采购建议卡", text:"你完成的报价和库存已经写入本机真实记录，这里显示的是根据今天实际数据重新计算的结果。请先自己读一遍动作、数量和理由。", next:"完成引导"}
+      ];
+    }
+
+    const LIVE_STAGES = [
+      {key:"today", page:"今日采购", action:"看当前结论和缺少信息"},
+      {key:"quote", page:"数据登记", action:"填写并保存企业报价"},
+      {key:"inventory", page:"数据登记", action:"填写并保存库存日结"},
+      {key:"result", page:"今日采购", action:"查看重新计算的建议卡"}
+    ];
+    function renderLiveGuideStages(stepIndex) {
+      const activeStage = stepIndex === 0 ? 0 : stepIndex <= 10 ? 1 : stepIndex <= 16 ? 2 : 3;
+      $("#live-sidebar").innerHTML = `<p class="side-kicker">LIVE GUIDE</p><h2>现场操作路线</h2><ol class="live-stages">${LIVE_STAGES.map((stage,i)=>`<li class="live-stage ${i<activeStage?"done":i===activeStage?"active":""}"><span class="num">${i<activeStage?"✓":i+1}</span><div><small>${stage.page}</small><strong>${stage.action}</strong></div></li>`).join("")}</ol><p class="live-sidebar-note">当前：${LIVE_STAGES[activeStage].page} · ${LIVE_STAGES[activeStage].action}。请直接操作网页里高亮的真实控件。</p>`;
+      $("#mobile-live-guide").innerHTML = `<small>现场操作 · 第 ${activeStage+1}/4 阶段</small><strong>${LIVE_STAGES[activeStage].page}：${LIVE_STAGES[activeStage].action}</strong><div class="mobile-stage-row">${LIVE_STAGES.map((_,i)=>`<i class="${i<activeStage?"done":i===activeStage?"active":""}"></i>`).join("")}</div>`;
+    }
+    function startLiveGuide() {
+      if (!state.data) return;
+      closeHelp();
+      closePractice(false);
+      liveGuideActive = true;
+      liveGuideStep = 0;
+      document.body.classList.add("guide-active");
+      $("#live-sidebar").hidden = false;
+      $("#mobile-live-guide").classList.add("show");
+      ["#live-mask-top","#live-mask-bottom","#live-mask-left","#live-mask-right","#live-spot","#live-arrow","#live-tip"].forEach(id=>{$(id).hidden=false;});
+      document.body.style.overflow = "hidden";
+      showLiveGuideStep(0);
+    }
+    function finishLiveGuide() {
+      liveGuideActive = false;
+      try { localStorage.setItem(LIVE_GUIDE_KEY, "done"); } catch {}
+      document.body.classList.remove("guide-active");
+      $("#live-sidebar").hidden = true;
+      $("#mobile-live-guide").classList.remove("show");
+      ["#live-mask-top","#live-mask-bottom","#live-mask-left","#live-mask-right","#live-spot","#live-arrow","#live-tip"].forEach(id=>{$(id).hidden=true;});
+      document.body.style.overflow = "";
+    }
+    function showLiveGuideStep(index) {
+      const steps = liveGuideSteps();
+      if (index >= steps.length) { finishLiveGuide(); return; }
+      liveGuideStep = index;
+      const step = steps[index];
+      renderLiveGuideStages(index);
+      history.replaceState(null, "", `#${step.view}`);
+      activateView(step.view);
+      if (step.view === "data") {
+        const panel = panelForTarget(step.selector);
+        if (panel) activateDataTab(panel);
+      }
+      const progress = Math.round((index + 1) / steps.length * 100);
+      const backButton = `<button class="game-secondary" type="button" onclick="liveGuideBack()" ${index===0?"disabled":""}>← 上一步</button>`;
+      const actionHint = `<span class="live-action-hint">请直接点高亮区域里的按钮<br>完成后自动进入下一步</span>`;
+      $("#live-tip").innerHTML = `<div class="tour-top"><span class="tour-count">现场操作指引 · 第 ${index+1} / ${steps.length} 步</span><button class="tour-skip" type="button" onclick="finishLiveGuide()">退出指引</button></div>
+        <div class="live-progress"><span>${esc(step.badge)}</span><i style="--progress:${progress}%"></i></div>
+        <h3>${esc(step.title)}</h3><p>${esc(step.text)}</p>
+        <div class="game-error" id="live-error" role="alert"></div>
+        <div class="game-actions">${backButton}${step.action?actionHint:`<button class="game-primary" id="live-next" type="button" onclick="liveGuideNext()">${esc(step.next||"确认这一项，继续 →")}</button>`}</div>`;
+      $("#live-flag").textContent=step.badge;
+      requestAnimationFrame(()=>{
+        fitLiveGuideTarget();
+        positionLiveGuide();
+        setTimeout(positionLiveGuide,140);
+      });
+    }
+    function fitLiveGuideTarget() {
+      if (!liveGuideActive) return;
+      const step = liveGuideSteps()[liveGuideStep];
+      const target = step ? $(step.target) : null;
+      if (!target) return;
+      const tip = $("#live-tip"), th = tip.offsetHeight, tw = tip.offsetWidth;
+      const margin = 14, gap = 20;
+      const rect = target.getBoundingClientRect();
+      if (window.innerWidth <= 820) {
+        const banner = $("#mobile-live-guide");
+        const bandTop = 10 + banner.offsetHeight + 14;
+        const bandBottom = window.innerHeight - 14 - th - 14;
+        const bandHeight = Math.max(80, bandBottom - bandTop);
+        const delta = rect.height <= bandHeight
+          ? rect.top - bandTop - (bandHeight - rect.height) / 2
+          : rect.top - bandTop - 8;
+        if (Math.abs(delta) > 2) window.scrollTo(0, Math.max(0, window.scrollY + delta));
+        return;
+      }
+      const fitsRight = rect.right + 7 + gap + tw <= window.innerWidth - margin;
+      const fitsLeft = rect.left - 7 - gap - tw >= margin;
+      if (fitsRight || fitsLeft) {
+        if (rect.top < margin + 12) window.scrollTo(0, window.scrollY + rect.top - (margin + 12));
+        else if (rect.bottom > window.innerHeight - margin - 12) window.scrollTo(0, window.scrollY + rect.bottom - (window.innerHeight - margin - 12));
+        return;
+      }
+      const below = rect.bottom + 7 + gap + th <= window.innerHeight - margin;
+      const above = rect.top - 7 - gap - th >= margin;
+      if (below || above) return;
+      const needUp = rect.bottom + 7 + gap + th + margin - window.innerHeight;
+      const maxUp = Math.max(0, rect.top - margin - 10);
+      const move = Math.min(Math.max(0, needUp), maxUp);
+      if (move > 0) window.scrollTo(0, window.scrollY + move);
+    }
+    function positionLiveGuide() {
+      if (!liveGuideActive) return;
+      const step = liveGuideSteps()[liveGuideStep];
+      const target = step ? $(step.target) : null;
+      if (!target) return;
+      const rect = target.getBoundingClientRect(), pad = 7, margin = 14, gap = 20;
+      const viewW = window.innerWidth, viewH = window.innerHeight;
+      const left = Math.max(0, rect.left - pad), top = Math.max(0, rect.top - pad);
+      const right = Math.min(viewW, rect.right + pad), bottom = Math.min(viewH, rect.bottom + pad);
+      const masks = {top:$("#live-mask-top"),bottom:$("#live-mask-bottom"),left:$("#live-mask-left"),right:$("#live-mask-right")};
+      Object.assign(masks.top.style,{left:"0",top:"0",width:`${viewW}px`,height:`${Math.max(0,top)}px`});
+      Object.assign(masks.bottom.style,{left:"0",top:`${bottom}px`,width:`${viewW}px`,height:`${Math.max(0,viewH-bottom)}px`});
+      Object.assign(masks.left.style,{left:"0",top:`${top}px`,width:`${Math.max(0,left)}px`,height:`${Math.max(0,bottom-top)}px`});
+      Object.assign(masks.right.style,{left:`${right}px`,top:`${top}px`,width:`${Math.max(0,viewW-right)}px`,height:`${Math.max(0,bottom-top)}px`});
+      Object.assign($("#live-spot").style,{left:`${left}px`,top:`${top}px`,width:`${Math.max(0,right-left)}px`,height:`${Math.max(0,bottom-top)}px`});
+      const flag=$("#live-flag"), flagInside=top<46;
+      flag.style.top=flagInside?"8px":"-17px";
+      flag.style.left=flagInside?"8px":"-3px";
+      const tip = $("#live-tip"), arrow = $("#live-arrow");
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+      if (viewW <= 820) {
+        tip.style.left=""; tip.style.top=""; tip.style.bottom="";
+        const tipTop = viewH - 14 - th;
+        const canPoint = bottom <= tipTop + 4 && top <= tipTop;
+        if (canPoint) {
+          const ax = clamp((left + right) / 2, margin + 24, viewW - margin - 24);
+          Object.assign(arrow.style,{left:`${ax-7}px`,top:`${tipTop-7}px`});
+          arrow.dataset.place="below"; arrow.hidden=false;
+        } else arrow.hidden=true;
+        return;
+      }
+      arrow.hidden=false;
+      let place, tipLeft, tipTop, arrowX, arrowY;
+      if (right + gap + tw <= viewW - margin) {
+        place="right"; tipLeft=right+gap; tipTop=clamp(top + (bottom-top)/2 - th/2, margin, viewH-th-margin);
+        arrowX=tipLeft-7; arrowY=clamp(top+(bottom-top)/2, tipTop+18, tipTop+th-18)-7;
+        Object.assign(arrow.style,{left:`${arrowX}px`,top:`${arrowY}px`});
+      } else if (left - gap - tw >= margin) {
+        place="left"; tipLeft=left-gap-tw; tipTop=clamp(top + (bottom-top)/2 - th/2, margin, viewH-th-margin);
+        arrowX=tipLeft+tw-7; arrowY=clamp(top+(bottom-top)/2, tipTop+18, tipTop+th-18)-7;
+        Object.assign(arrow.style,{left:`${arrowX}px`,top:`${arrowY}px`});
+      } else if (bottom + gap + th <= viewH - margin + 1) {
+        place="below"; tipLeft=clamp((left+right)/2 - tw/2, margin, viewW-tw-margin); tipTop=bottom+gap;
+        const ax=clamp((left+right)/2, tipLeft+24, tipLeft+tw-24);
+        Object.assign(arrow.style,{left:`${ax-7}px`,top:`${tipTop-7}px`});
+      } else if (top - gap - th >= margin - 1) {
+        place="above"; tipLeft=clamp((left+right)/2 - tw/2, margin, viewW-tw-margin); tipTop=top-gap-th;
+        const ax=clamp((left+right)/2, tipLeft+24, tipLeft+tw-24);
+        Object.assign(arrow.style,{left:`${ax-7}px`,top:`${tipTop+th-7}px`});
+      } else {
+        place="below"; tipLeft=clamp((left+right)/2 - tw/2, margin, viewW-tw-margin); tipTop=viewH-th-margin;
+        if (bottom <= tipTop + 4) { const ax=clamp((left+right)/2, tipLeft+24, tipLeft+tw-24); Object.assign(arrow.style,{left:`${ax-7}px`,top:`${tipTop-7}px`}); arrow.hidden=false; }
+        else arrow.hidden=true;
+      }
+      tip.style.left = `${tipLeft}px`; tip.style.top = `${tipTop}px`; tip.style.bottom = "auto";
+      arrow.dataset.place = place;
+    }
+    function liveGuideNext() {
+      if (!liveGuideActive) return;
+      const steps = liveGuideSteps(), step = steps[liveGuideStep];
+      if (step.action) return;
+      const error = step.validate ? step.validate() : "";
+      if (error) { $("#live-error").textContent = error; return; }
+      if (liveGuideStep === steps.length - 1) { finishLiveGuide(); return; }
+      showLiveGuideStep(liveGuideStep + 1);
+    }
+    function liveGuideBack() {
+      if (!liveGuideActive || liveGuideStep === 0) return;
+      showLiveGuideStep(liveGuideStep - 1);
+    }
+    function liveGuideAfterSave(eventName) {
+      if (!liveGuideActive) return;
+      const steps = liveGuideSteps();
+      const current = steps.findIndex(step=>step.event === eventName);
+      if (current >= 0) showLiveGuideStep(current + 1);
+    }
+    function liveGuideError(message) {
+      if (liveGuideActive && $("#live-error")) $("#live-error").textContent = message;
+    }
+    document.addEventListener("focusin", event => {
+      if (!liveGuideActive) return;
+      const step = liveGuideSteps()[liveGuideStep];
+      const target = step ? $(step.target) : null;
+      if (target && (target === event.target || target.contains(event.target)) && $("#live-next")) $("#live-next").disabled = false;
+      setTimeout(positionLiveGuide, 260);
+    });
+    window.addEventListener("resize", () => {
+      if (!liveGuideActive) return;
+      fitLiveGuideTarget();
+      positionLiveGuide();
+    });
+    window.addEventListener("scroll", positionLiveGuide, {passive:true});
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", () => {
+      if (liveGuideActive) positionLiveGuide();
+    });
+    document.addEventListener("keydown", event => {
+      if (liveGuideActive && event.key === "Escape") finishLiveGuide();
+    });
+
+    function goTo(view, section) {
+      location.hash = view;
+      if (section) {
+        const panel = panelForTarget(section);
+        setTimeout(() => {
+          if (view === "data" && panel) activateDataTab(panel);
+          document.getElementById(section)?.scrollIntoView({behavior:"smooth", block:"start"});
+        }, 80);
+      }
+    }
+    function openRecordHistory() {
+      const disclosure=$("#history-disclosure");
+      if(disclosure) disclosure.open=true;
+      goTo("data","record-history");
+    }
+    window.addEventListener("hashchange", () => activateView(location.hash.slice(1) || "today"));
+
+    function dataStatus(data) {
+      const today = todayString();
+      const q = data.quantile || {};
+      const inv = data.inventory || {};
+      const quote = data.factory_cost || null;
+      const spotAge = q.observation_date ? daysBetween(q.observation_date, today) : 999;
+      const spot = spotAge <= 3
+        ? {ready:true, cls:"ok", label:"公开现货", detail:`${q.observation_date} 已更新`}
+        : {ready:false, cls:"", label:"公开现货", detail:`最新观测 ${q.observation_date || "缺失"}，需核对更新`};
+      let quoteState;
+      if (!quote) quoteState = {ready:false, cls:"", label:"企业报价", detail:"尚未配置"};
+      else if (!quote.valid_until) quoteState = {ready:false, cls:"", label:"企业报价", detail:`${quote.date} 报价，有效期未确认`};
+      else if (quote.valid_until >= today) quoteState = {ready:true, cls:"ok", label:"企业报价", detail:`有效至 ${quote.valid_until}`};
+      else quoteState = {ready:false, cls:"bad", label:"企业报价", detail:`有效期至 ${quote.valid_until}，已过期`};
+      let inventoryState;
+      if (inv.is_demo) inventoryState = {ready:false, cls:"", label:"PE 库存", detail:"当前为演示快照"};
+      else if (inv.last_updated === today) inventoryState = {ready:true, cls:"ok", label:"PE 库存", detail:`${inv.last_updated} 已确认`};
+      else inventoryState = {ready:false, cls:"", label:"PE 库存", detail:`最近确认 ${inv.last_updated || "未知"}，需完成日结`};
+      return {spot, quote:quoteState, inventory:inventoryState, ready:spot.ready && quoteState.ready && inventoryState.ready, today};
+    }
+
+    function statusStrip(status) {
+      return `<div class="status-strip">${[status.spot,status.quote,status.inventory].map(item =>
+        `<div class="status-item ${item.cls}"><i class="status-dot"></i><div><b>${esc(item.label)}：${item.cls === "ok" ? "可用" : "待确认"}</b><small>${esc(item.detail)}</small></div></div>`).join("")}</div>`;
+    }
+
+    function renderToday(data) {
+      const q=data.quantile,s=data.suggestion,inv=data.inventory||{},paper=data.paper_inventory||{},f=data.factory_cost,c=data.cost;
+      const status=dataStatus(data);
+      const missing=[];
+      if(!status.spot.ready) missing.push(`公开现货最新观测为 ${q.observation_date}，请确认来源是否已发布新数据。`);
+      if(!status.quote.ready) missing.push(status.quote.detail+"；当前报价只作为历史参考。");
+      if(!status.inventory.ready) missing.push(status.inventory.detail+"；PE 库存数量需经实际领用、到货或盘点确认。");
+      let decision;
+      if(status.ready) {
+        decision=`<article class="card decision">
+          <div class="decision-grid"><div><div class="decision-label">公开市场规则参考</div><h2>参考信号：${esc(actionText[s.action]||s.action)}</h2><p class="lead">${esc(s.reason)}。规则目标库存为 ${num(s.target_inventory,1)} 天，最终数量经过资金、仓容和最小采购量约束。该信号由国产公开价格分位与库存规则测算，尚未验证国产价与壳牌东嘉采购价之间是否存在稳定关系，不能直接作为东嘉采购执行结论。</p></div>
+          <div class="decision-amount"><strong>${Number(s.quantity_tons).toFixed(1)}</strong><span>${s.action==="分批"?"规则测算采购总量 / 吨":"规则测算采购数量 / 吨"} · 非执行指令</span><small>${s.action==="分批"?"建议按理由中的批次分次执行":s.action==="不补"?"当前规则建议采购数量为 0 吨":"建议采购数量已按库存、资金与仓容计算"}</small></div></div>
+          <div class="decision-actions"><button class="btn primary" onclick="goTo('cost')">查看采购成本</button><button class="btn ghost" onclick="goTo('market')">查看市场行情</button></div></article>`;
+      } else {
+        decision=`<article class="card decision blocked">
+          <div class="decision-grid"><div><div class="decision-label">决策状态</div><h2>暂不出具可执行建议</h2><p class="lead">采购数量必须建立在最新公开价格、有效企业报价和已确认库存之上。当前数据尚不完整。</p><ul class="missing-list">${missing.map(item=>`<li>${esc(item)}</li>`).join("")}</ul></div>
+          <div class="decision-amount"><strong>待确认</strong><span>当前不输出采购数量</span></div></div>
+          <div class="decision-actions"><button class="btn primary" onclick="goTo('data','daily-close-section')">完成 PE 库存日结</button><button class="btn ghost" onclick="goTo('data','quote-section')">更新企业报价</button></div></article>`;
+      }
+      const costName=f?"企业报价成本":"公开代理成本";
+      const shown=f||c;
+      const shownDate=f?f.date:c.date;
+      const invDate=inv.last_updated||q.observation_date;
+      const signalNote="以下只是国产公开价格所产生的市场环境信号，不能直接作为东嘉壳牌采购执行结论。";
+      return `${statusStrip(status)}${decision}
+        <div class="section-title"><h2>核心数据</h2><span>按当前已保存数据展示</span></div>
+        <div class="metric-grid">
+          <article class="card metric"><div class="label">公开 LDPE 现货</div><div class="value">${num(q.price,2)}<span class="unit">元/吨</span></div><div class="sub">${esc(q.tier)} · 分位 ${(q.quantile*100).toFixed(1)}%</div></article>
+          <article class="card metric ${f?"accent":"warn"}"><div class="label">${costName}</div><div class="value">${num(shown.unit_cost,0)}<span class="unit">元/吨</span></div><div class="sub">报价日期 ${esc(shownDate)} · 毛利 ${num(shown.gross_margin,0)} 元/吨</div></article>
+          <article class="card metric ${status.inventory.ready?"accent":"warn"}"><div class="label">最近确认 PE 库存</div><div class="value">${num(inv.pe_stock_tons,2)}<span class="unit">吨</span></div><div class="sub">按计划日均折算 ${num(inv.stock_days,1)} 天 · ${esc(invDate)}</div></article>
+          <article class="card metric"><div class="label">市场规则信号</div><div class="value" style="font-family:var(--display);font-size:27px">${esc(actionText[s.action]||s.action)}</div><div class="sub">仅观察国产公开市场位置</div></article>
+        </div>
+        <div class="signal-box"><span class="badge neutral">规则参考</span><p>${signalNote} 当前公开规则信号为“${esc(actionText[s.action]||s.action)}”，公开现货分位 ${esc(s.price_tier)}（${(s.price_quantile*100).toFixed(1)}%）。</p><button class="btn ghost small" onclick="goTo('market')">查看行情</button></div>
+        <div class="section-title"><h2>数据台账</h2><span>来源、日期与用途</span></div>
+        <div class="card panel data-table-wrap"><table class="data-table"><thead><tr><th>指标</th><th>当前数据</th><th>数据日期</th><th>来源 / 口径</th><th>用途</th></tr></thead><tbody>
+          <tr><td><strong>国产公开现货</strong></td><td>${num(q.price,2)} 元/吨</td><td>${esc(q.observation_date)}</td><td>${esc(q.source)} · 国产料</td><td class="role">观察同类 PE 市场环境，不直接决定壳牌采购</td></tr>
+          <tr><td><strong>期货参考</strong></td><td>${data.futures_reference?num(data.futures_reference.settle,0)+" 元/吨":"不可用"}</td><td>${esc(data.futures_reference?.date||"—")}</td><td>${esc(data.futures_reference?.source||"—")}</td><td class="role">仅作参考，不参与建议</td></tr>
+          <tr><td><strong>企业报价</strong></td><td>${f?num(f.pe_price_used,2)+" 元/吨":"未配置"}</td><td>${esc(f?.date||"—")}</td><td>${f?esc(`${f.supplier||f.source||"企业提供"} · ${f.brand||"牌号未记录"}`):"企业参数缺失"}</td><td class="role">核算企业成本</td></tr>
+          <tr><td><strong>吨成本 / 毛利空间</strong></td><td>${num(shown.unit_cost,0)} / ${num(shown.gross_margin,0)} 元/吨</td><td>${esc(shownDate)}</td><td>${costName}</td><td class="role">评估采购经济性</td></tr>
+          <tr><td><strong>PE 库存</strong></td><td>${num(inv.pe_stock_tons,2)} 吨 · 计划可用 ${num(inv.stock_days,1)} 天</td><td>${esc(invDate)}</td><td>${inv.is_demo?"演示数据":"最近一次已确认记录"}；不含原纸</td><td class="role">判断 PE 补库数量</td></tr>
+          <tr><td><strong>原纸库存</strong></td><td>${paper.paper_stock_tons==null?"尚未录入实盘":num(paper.paper_stock_tons,2)+" 吨"}</td><td>${esc(paper.last_updated||"—")}</td><td>已确认仓容 ${paper.warehouse_limit?num(paper.warehouse_limit,0)+" 吨":"未配置"}；独立台账</td><td class="role">记录原纸库存，不参与 PE 补货数量</td></tr>
+        </tbody></table></div>`;
+    }
+
+    const MARKET_RANGES = {"1m":30,"3m":90,"6m":180,"1y":365,"all":null};
+    const MARKET_RANGE_TEXT = {"1m":"近 1 个月","3m":"近 3 个月","6m":"近 6 个月","1y":"近 1 年","all":"全部样本"};
+    const MARKET_RANGE_SHORT = {"1m":"1月","3m":"3月","6m":"6月","1y":"1年","all":"全部"};
+    function visibleMarketHistory(rows=state.data?.market_history||[]) {
+      const days=MARKET_RANGES[state.marketRange];
+      if(!days||rows.length<2) return rows;
+      const latest=rows.at(-1).date;
+      const cutoff=new Date(`${latest}T00:00:00`);
+      cutoff.setDate(cutoff.getDate()-days);
+      const filtered=rows.filter(row=>new Date(`${row.date}T00:00:00`)>=cutoff);
+      return filtered.length>=2?filtered:rows;
+    }
+
+    function aggregateMarketRows(rows, granularity=state.marketGranularity) {
+      if(granularity!=="weekly") {
+        return rows.map(row=>({...row,price:Number(row.price),high:Number(row.price),low:Number(row.price),count:1,start:row.date,end:row.date,label:row.date}));
+      }
+      const weeks=new Map();
+      rows.forEach(row=>{
+        const current=new Date(`${row.date}T00:00:00`);
+        const monday=new Date(current);
+        monday.setDate(current.getDate()-((current.getDay()+6)%7));
+        const start=`${monday.getFullYear()}-${String(monday.getMonth()+1).padStart(2,"0")}-${String(monday.getDate()).padStart(2,"0")}`;
+        if(!weeks.has(start)) weeks.set(start,[]);
+        weeks.get(start).push(row);
+      });
+      return [...weeks.entries()].map(([start,items])=>{
+        const values=items.map(row=>Number(row.price));
+        const end=items.at(-1).date;
+        return {
+          date:end,
+          start,
+          end,
+          label:`${start.slice(5)}—${end.slice(5)}`,
+          price:values.reduce((sum,value)=>sum+value,0)/values.length,
+          high:Math.max(...values),
+          low:Math.min(...values),
+          count:items.length
+        };
+      });
+    }
+
+    function historyChart(rows, fullRows, q) {
+      if(!Array.isArray(rows)||rows.length<2) return '<div class="notice">历史序列不足，暂无法绘制走势。</div>';
+      const width=760,height=270,left=52,right=20,top=22,bottom=36;
+      const prices=rows.flatMap(row=>[Number(row.price),Number(row.high),Number(row.low)]);
+      let min=Math.min(...prices),max=Math.max(...prices),padding=(max-min)*.09||1;
+      min-=padding; max+=padding;
+      const x=index=>left+(width-left-right)*index/(rows.length-1);
+      const y=value=>top+(height-top-bottom)*(max-value)/(max-min);
+      const clampY=value=>Math.max(top,Math.min(height-bottom,value));
+      const points=rows.map((row,i)=>`${x(i).toFixed(1)},${y(Number(row.price)).toFixed(1)}`).join(" ");
+      const bandPoints=rows.map((row,i)=>`${x(i).toFixed(1)},${y(Number(row.high)).toFixed(1)}`).concat([...rows].map((row,i)=>`${x(i).toFixed(1)},${y(Number(row.low)).toFixed(1)}`).reverse()).join(" ");
+      const last=rows.at(-1),lastX=x(rows.length-1),lastY=y(Number(last.price));
+      const sorted=[...fullRows].map(row=>Number(row.price)).sort((a,b)=>a-b);
+      const lowValue=sorted[Math.floor((sorted.length-1)*Number(q.q_low))];
+      const highValue=sorted[Math.floor((sorted.length-1)*Number(q.q_high))];
+      const lowY=clampY(y(lowValue)),highY=clampY(y(highValue));
+      const lowVisible=lowValue>min&&lowValue<max,highVisible=highValue>min&&highValue<max;
+      const midIndex=Math.floor((rows.length-1)/2);
+      const ticks=[max,(max+min)/2,min];
+      return `<div class="chart-stage" id="price-chart">
+        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="公开 LDPE 现货历史走势，可移动指针查看日期价格">
+          <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#247253" stop-opacity=".24"/><stop offset="1" stop-color="#247253" stop-opacity=".015"/></linearGradient></defs>
+          ${lowVisible?`<rect x="${left}" y="${lowY}" width="${width-left-right}" height="${height-bottom-lowY}" fill="#a8d2bd" opacity=".19"/>`:""}
+          ${highVisible?`<rect x="${left}" y="${top}" width="${width-left-right}" height="${highY-top}" fill="#e2a69c" opacity=".15"/>`:""}
+          ${ticks.map(t=>`<line x1="${left}" y1="${y(t)}" x2="${width-right}" y2="${y(t)}" stroke="#ded9ce" stroke-dasharray="3 5"/><text x="${left-9}" y="${y(t)+4}" text-anchor="end" fill="#718078" font-family="Bahnschrift, sans-serif" font-size="11">${num(t,0)}</text>`).join("")}
+          ${lowVisible?`<line x1="${left}" y1="${lowY}" x2="${width-right}" y2="${lowY}" stroke="#63a789" stroke-dasharray="6 5" opacity=".7"/>`:""}
+          ${highVisible?`<line x1="${left}" y1="${highY}" x2="${width-right}" y2="${highY}" stroke="#c26d60" stroke-dasharray="6 5" opacity=".7"/>`:""}
+          ${rows.some(row=>Number(row.high)>Number(row.low))?`<polygon points="${bandPoints}" fill="#23594b" opacity=".09"/>`:""}
+          <polygon points="${left},${height-bottom} ${points} ${width-right},${height-bottom}" fill="url(#area)"/>
+          <polyline class="chart-line" pathLength="1" points="${points}" fill="none" stroke="#23594b" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="${lastX}" cy="${lastY}" r="6" fill="#d06b2f" stroke="#fffdf7" stroke-width="2.5"/>
+          <text x="${left}" y="${height-9}" fill="#718078" font-size="11">${esc(rows[0].label)}</text><text x="${x(midIndex)}" y="${height-9}" text-anchor="middle" fill="#718078" font-size="11">${esc(rows[midIndex].label)}</text><text x="${width-right}" y="${height-9}" text-anchor="end" fill="#718078" font-size="11">${esc(last.label)}</text>
+          <rect id="chart-hit" x="${left}" y="${top}" width="${width-left-right}" height="${height-top-bottom}" fill="transparent" style="cursor:crosshair;touch-action:pan-y"/>
+        </svg>
+        <div class="chart-tip" id="chart-tip"></div>
+      </div>`;
+    }
+
+    function recentObservations(rows) {
+      if(!rows.length) return "";
+      return rows.slice(-5).reverse().map((row,index,array)=>{
+        const absoluteIndex=rows.length-1-index;
+        const previous=absoluteIndex>0?Number(rows[absoluteIndex-1].price):null;
+        const change=previous==null?null:Number(row.price)-previous;
+        return `<div class="recent-row"><span>${esc(row.date)}</span><strong>${num(row.price,2)} 元/吨</strong><em class="${change>0?"up":change<0?"down":""}">${change==null?"—":(change>0?"+":"")+num(change,2)}</em></div>`;
+      }).join("");
+    }
+
+    function rangeSummary(rows) {
+      const first=rows[0],last=rows.at(-1),start=Number(first.price),end=Number(last.price);
+      const change=end-start,pct=start?change/start*100:0;
+      const highest=rows.reduce((best,row)=>Number(row.price)>Number(best.price)?row:best,rows[0]);
+      const lowest=rows.reduce((best,row)=>Number(row.price)<Number(best.price)?row:best,rows[0]);
+      return {first,last,start,end,change,pct,highest,lowest};
+    }
+
+    function renderMarket(data) {
+      const q=data.quantile,f=data.futures_reference,full=data.market_history||[];
+      const visible=visibleMarketHistory(full),weekly=state.marketGranularity==="weekly",rows=aggregateMarketRows(visible,state.marketGranularity);
+      const summary=rangeSummary(rows);
+      const rangeButtons=Object.entries(MARKET_RANGE_SHORT).map(([key,label])=>`<button type="button" aria-pressed="${state.marketRange===key}" class="range-btn ${state.marketRange===key?"active":""}" onclick="setMarketRange('${key}')">${label}</button>`).join("");
+      const granularityButtons=[["daily","日度"],["weekly","周度"]].map(([key,label])=>`<button type="button" aria-pressed="${state.marketGranularity===key}" class="granularity-btn ${state.marketGranularity===key?"active":""}" onclick="setMarketGranularity('${key}')">${label}</button>`).join("");
+      const unit=weekly?"个周均观测":"个交易日观测";
+      const pointLabel=weekly?"周均":"";
+      return `<article class="card panel">
+        <div class="market-hero"><div><p class="eyebrow">国产 LDPE 2426H · 公开市场参考</p><p class="market-price">${num(q.price,2)} <span>元/吨</span></p></div>
+        <div class="market-meta"><span class="badge ${tierClass(q.tier)}">${esc(q.tier)}</span><span class="badge neutral">历史分位 ${(q.quantile*100).toFixed(1)}%</span></div></div>
+        <div class="chart-toolbar"><div class="chart-toolbar-title"><span>走势区间</span><strong>${MARKET_RANGE_TEXT[state.marketRange]}</strong><small>${esc(rows[0].start)} 至 ${esc(rows.at(-1).end)} · ${rows.length} ${unit}</small></div><div class="chart-controls"><div class="range-switch" aria-label="切换走势区间">${rangeButtons}</div><div class="granularity" aria-label="切换数据粒度"><span>粒度</span>${granularityButtons}</div></div></div>
+        <div class="chart-wrap">${historyChart(rows,full,q)}</div>
+        <div class="chart-legend"><span><i></i>${weekly?"周均价格线":"公开现货价格"}</span>${weekly?'<span><i style="height:10px;background:rgba(35,89,75,.18)"></i>周内最高—最低范围</span>':""}<span><i class="low"></i>历史低位区（&lt; ${(q.q_low*100).toFixed(0)}%）</span><span><i class="high"></i>历史高位区（&gt; ${(q.q_high*100).toFixed(0)}%）</span></div>
+        <div class="fact-grid range-stats"><div class="fact"><span>${pointLabel}区间起点</span><strong>${num(summary.start,2)} 元/吨</strong><small>${esc(summary.first.label)}</small></div><div class="fact"><span>${pointLabel}区间终点</span><strong>${num(summary.end,2)} 元/吨</strong><small>${esc(summary.last.label)}</small></div><div class="fact"><span>${pointLabel}区间涨跌</span><strong class="${summary.change>0?"up":summary.change<0?"down":""}">${summary.change>0?"+":""}${num(summary.change,2)} 元 / ${summary.change>0?"+":""}${num(summary.pct,2)}%</strong><small>${weekly?"最新周均相对起始周均":"终点相对起点"}</small></div><div class="fact"><span>${pointLabel}区间最高 / 最低</span><strong>${num(summary.highest.price,2)} / ${num(summary.lowest.price,2)}</strong><small>${esc(summary.highest.label)} / ${esc(summary.lowest.label)}</small></div></div>
+        <div class="fact-grid"><div class="fact"><span>观测日期</span><strong>${esc(q.observation_date)}</strong></div><div class="fact"><span>数据来源</span><strong>${esc(q.source)}</strong></div><div class="fact"><span>历史区间</span><strong>${esc(q.history_start)} 至 ${esc(q.history_end)}</strong></div><div class="fact"><span>样本数量</span><strong>${esc(q.window_size)} 个交易日</strong></div></div>
+        <div class="notice warn" style="margin-top:16px"><b>与企业口径的区别</b><span>本序列为卓创国产 LDPE 2426H，只用于观察同类 PE 的公开市场环境。东嘉当前采购壳牌 2426H，品牌、产地及报价条件不同，不能把国产公开价直接当作东嘉到厂价，也不能假定两者价差长期固定。</span></div>
+        <div class="notice" style="margin-top:10px"><b>计算口径</b><span>${esc(q.basis)}。分位由同源国产历史序列计算，只说明国产公开价格在历史中的相对位置。图表随 CSV 新增观测自动延长，超过两年时按滚动两年窗口展示。</span></div>
+        <div class="section-title recent-panel"><h2>近期观测</h2><span>最近 5 次公开记录</span></div>
+        <div class="recent-list">${recentObservations(full)}</div>
+      </article>
+      <div class="section-title"><h2>期货参考</h2><span>独立口径，不进入现货分位</span></div>
+      <article class="card panel futures-card">${f?`<div><h3>${esc(f.source)}</h3><p class="section-note">${esc(f.note)}</p><span class="badge neutral">${esc(f.date)}</span></div><div class="futures-value">${num(f.settle,0)} 元/吨<span>当日结算价 · 收盘 ${num(f.close,0)}</span></div>`:'<div><h3>期货参考数据暂不可用</h3><p class="section-note">不影响现货行情展示。</p></div>'}</article>`;
+    }
+
+    function setMarketRange(range) {
+      if(!(range in MARKET_RANGES)) return;
+      state.marketRange=range;
+      if(state.data) {
+        $("#market-content").innerHTML=renderMarket(state.data);
+        bindPriceChart();
+      }
+    }
+
+    function setMarketGranularity(granularity) {
+      if(!["daily","weekly"].includes(granularity)) return;
+      state.marketGranularity=granularity;
+      if(state.data) {
+        $("#market-content").innerHTML=renderMarket(state.data);
+        bindPriceChart();
+      }
+    }
+
+    function bindPriceChart() {
+      const stage=$("#price-chart"),hit=$("#chart-hit"),tip=$("#chart-tip");
+      if(!stage||!hit||!tip||!state.data) return;
+      const full=state.data.market_history||[],weekly=state.marketGranularity==="weekly";
+      const rows=aggregateMarketRows(visibleMarketHistory(full),state.marketGranularity);
+      const width=760,height=270,left=52,right=20,top=22,bottom=36;
+      const prices=rows.flatMap(row=>[Number(row.price),Number(row.high),Number(row.low)]);
+      let min=Math.min(...prices),max=Math.max(...prices),padding=(max-min)*.09||1;
+      min-=padding;max+=padding;
+      const move=event=>{
+        const rect=stage.getBoundingClientRect();
+        const viewX=(event.clientX-rect.left)/rect.width*width;
+        const ratio=Math.max(0,Math.min(1,(viewX-left)/(width-left-right)));
+        const index=Math.round(ratio*(rows.length-1)),row=rows[index];
+        const previous=index>0?rows[index-1]:null;
+        const change=previous?Number(row.price)-Number(previous.price):null;
+        const x=left+(width-left-right)*index/(rows.length-1),y=top+(height-top-bottom)*(max-Number(row.price))/(max-min);
+        if(weekly) {
+          tip.innerHTML=`<span>${esc(row.start)} 至 ${esc(row.end)}</span><b>周均 ${num(row.price,2)} 元/吨</b><span>周内 ${num(row.low,2)}—${num(row.high,2)} · ${row.count} 个交易日</span><span>${change==null?"无前一周":"较前一周 "+(change>0?"+":"")+num(change,2)}</span>`;
+        } else {
+          tip.innerHTML=`<span>${esc(row.date)}</span><b>${num(row.price,2)} 元/吨</b><span>${change==null?"无前值":"较前一交易日 "+(change>0?"+":"")+num(change,2)}</span>`;
+        }
+        tip.style.left=`${Math.max(16,Math.min(84,x/width*100))}%`;
+        tip.style.top=`${Math.max(20,Math.min(90,y/height*100))}%`;
+        tip.classList.add("show");
+      };
+      hit.addEventListener("pointermove",move);
+      hit.addEventListener("pointerdown",move);
+      stage.addEventListener("pointerleave",()=>tip.classList.remove("show"));
+    }
+
+    function renderCost(data) {
+      const actual=Boolean(data.factory_cost),c=actual?data.factory_cost:data.cost,q=data.quantile;
+      const pe=Number(c.pe_price_used)*Number(c.pe_ratio),paper=Number(c.paper_price)*Number(c.paper_ratio),fee=Number(c.processing_fee);
+      const total=pe+paper+fee;
+      const pct=value=>Math.max(0,Math.min(100,value/total*100)).toFixed(1);
+      let quoteNotice;
+      if(!actual) quoteNotice='<div class="notice warn"><b>演示口径</b><span>当前未配置企业报价，以下使用公开代理情景，不代表东嘉实际结算成本。</span></div>';
+      else if(!c.valid_until) quoteNotice='<div class="notice warn"><b>有效期未记录</b><span>当前显示最近企业报价，需确认有效期后才能成为可执行建议依据。</span></div>';
+      else if(c.valid_until < todayString()) quoteNotice=`<div class="notice warn"><b>报价已过期</b><span>有效期至 ${esc(c.valid_until)}，以下仅供历史参考。</span></div>`;
+      else quoteNotice=`<div class="notice ok"><b>报价有效</b><span>当前报价有效期至 ${esc(c.valid_until)}。</span></div>`;
+      const sourceLine=actual?`${esc(c.supplier||c.source||"企业提供")} · ${esc(c.brand||"牌号未记录")}`:"公开国产料演示情景";
+      const quotePanel=actual?`<div class="section-title"><h2>当前企业报价</h2><span>用于核算东嘉实际成本</span></div>
+        <article class="card panel"><div class="panel-head"><div><h3>${esc(c.brand||"牌号未记录")}</h3><p>${esc(c.supplier||c.source||"企业提供")} · 报价日期 ${esc(c.date)}</p></div><span class="badge ${c.valid_until >= todayString() && c.valid_until ? "ok" : "mid"}">${c.valid_until && c.valid_until>=todayString()?"有效":"需确认"}</span></div>
+          <div class="quote-summary"><div><span>供应商</span><strong>${esc(c.supplier||c.source||"—")}</strong></div><div><span>有效期至</span><strong>${esc(c.valid_until||"未记录")}</strong></div><div><span>价格口径</span><strong>${c.tax_included?"含税":"税费未确认"} · ${c.freight_included?"含运费":"运费未确认"}</strong></div></div>
+          <button class="btn primary" onclick="goTo('data','quote-section')">更新企业报价</button>
+        </article>`:`<div class="notice warn"><b>仅为演示</b><span>未配置企业报价时，本页才使用公开国产料估算成本。该结果不代表东嘉可以按此价格采购，也不表述壳牌 2426H 的实际成本。</span></div>`;
+      return `<article class="card cost-focus">
+        ${quoteNotice}
+        <div class="cost-total" style="margin-top:24px"><div><p class="eyebrow">${actual?"企业报价核算":"公开国产料演示估算"}</p><h2>${num(c.unit_cost,0)} <span>元/吨 · 吨成本</span></h2><p class="section-note">计算方法：PE 用量成本 + 原纸用量成本 + 已确认加工费 · 数据日期 ${esc(c.date)}</p></div><div class="margin-box ${c.gross_margin<0?"negative":""}"><span>毛利空间 / 售价减吨成本</span><strong>${num(c.gross_margin,0)} 元/吨</strong></div></div>
+        <div class="stack" aria-label="吨成本构成"><i class="seg-pe" style="width:${pct(pe)}%"></i><i class="seg-paper" style="width:${pct(paper)}%"></i><i class="seg-fee" style="width:${pct(fee)}%"></i></div>
+        <div class="breakdown">
+          <div class="break-row"><i class="swatch seg-pe"></i><div><b>PE 原料</b><small>${num(c.pe_price_used,2)} 元/吨 × 单耗 ${num(c.pe_ratio,3)}</small></div><strong>${num(pe,2)} 元</strong></div>
+          <div class="break-row"><i class="swatch seg-paper"></i><div><b>原纸</b><small>${num(c.paper_price,2)} 元/吨 × 单耗 ${num(c.paper_ratio,3)}</small></div><strong>${num(paper,2)} 元</strong></div>
+          <div class="break-row"><i class="swatch seg-fee"></i><div><b>加工费</b><small>按企业已确认口径计入</small></div><strong>${num(fee,2)} 元</strong></div>
+        </div>
+      </article>
+      ${quotePanel}
+      ${actual?'<p class="footer-note">毛利空间按当前售价减吨成本计算；未确认的成本和税费不计入，不能直接称为完整利润。</p>':''}`;
+    }
+
+    function stockRecord(data, material) {
+      if(material === "paper") {
+        const value=data.paper_inventory||{};
+        return {
+          material, name:"原纸",
+          stock:value.paper_stock_tons,
+          lastUpdated:value.last_updated||"",
+          limit:value.warehouse_limit,
+          configured:Boolean(value.configured),
+          isDemo:false
+        };
+      }
+      const value=data.inventory||{};
+      return {
+        material:"pe", name:"PE 原料",
+        stock:value.pe_stock_tons,
+        lastUpdated:value.last_updated||"",
+        limit:value.warehouse_limit,
+        configured:!value.is_demo,
+        isDemo:Boolean(value.is_demo)
+      };
+    }
+
+    function renderStockOverview(data) {
+      return ["pe","paper"].map(material=>{
+        const item=stockRecord(data,material),today=todayString();
+        const ready=item.configured && item.stock!=null && item.lastUpdated===today;
+        const stockText=item.stock==null?"尚未录入":`${num(item.stock,3)} 吨`;
+        const stateText=!item.configured?"待盘点":item.lastUpdated===today?"今日已确认":item.lastUpdated?"待日结":"待确认";
+        return `<article class="card metric ${ready?"accent":"warn"}"><div class="panel-head"><div><h3>${item.name}库存</h3><p>${item.lastUpdated?`最近确认 ${esc(item.lastUpdated)}`:"尚无已确认实盘"}</p></div><span class="badge ${ready?"ok":"mid"}">${stateText}</span></div><div class="value">${stockText}</div><div class="sub">已确认仓容上限：${item.limit?num(item.limit,1)+" 吨":"未配置"}</div></article>`;
+      }).join("");
+    }
+
+    function renderData(data) {
+      const status=dataStatus(data),inv=data.inventory||{},f=data.factory_cost;
+      $("#data-status").innerHTML=statusStrip(status)+
+        (data.public_demo
+          ?'<div class="notice warn"><b>公开演示版</b><span>本网站仅展示公开行情和演示数据。为避免访客相互覆盖，企业报价、PE 库存和原纸库存录入已停用；真实企业数据请使用授权内部版。</span></div>'
+          :`<div class="notice ${status.ready?"ok":"warn"}"><b>登记提示</b><span>${status.ready?"PE 原料数据已满足采购规则计算条件。":"公开价格由系统更新；请根据页面状态补充企业报价、PE 库存日结或 PE 实盘数据。"} 原纸库存独立登记，不参与 PE 补货数量计算。</span></div>`);
+      $$('#view-data button[type="submit"]').forEach(button=>{button.disabled=Boolean(data.public_demo)});
+      $("#stock-overview").innerHTML=`<div class="metric-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:15px">${renderStockOverview(data)}</div>`;
+      $("#quote-form-status").textContent=status.quote.ready?"当前有效":"需要确认";
+      $("#quote-form-status").className=`badge ${status.quote.ready?"ok":"mid"}`;
+      setEntryStatus("#entry-quote-status",status.quote.ready?status.quote.detail:status.quote.detail,status.quote.ready?"ok":"wait");
+      setEntryStatus("#entry-inventory-status",status.inventory.ready?`${status.inventory.detail} · 可开始登记`:`${status.inventory.detail} · 点击处理`,status.inventory.ready?"ok":"wait");
+      $("#quote-context").innerHTML=f
+        ? `<div class="quote-summary"><div><span>最近报价</span><strong>${num(f.pe_price_used,2)} 元/吨</strong></div><div><span>报价日期</span><strong>${esc(f.date)}</strong></div><div><span>有效期</span><strong>${esc(f.valid_until||"未记录")}</strong></div></div>`
+        : '<div class="notice warn"><b>尚未配置</b><span>更新企业报价前，系统只能显示公开代理情景。</span></div>';
+      const today=todayString();
+      $("#quote-date").value=today;
+      $("#quote-valid").min=today;
+      $("#quote-valid").value=f?.valid_until && f.valid_until>=today?f.valid_until:addDays(today,7);
+      $("#quote-price").value=f?.pe_price_used??"";
+      $("#quote-brand").value=f?.brand||"壳牌 2426H";
+      $("#quote-supplier").value=f?.supplier||"";
+      $("#quote-tax").checked=Boolean(f?.tax_included);
+      $("#quote-freight").checked=Boolean(f?.freight_included);
+      $("#quote-confirm").checked=false;
+      $("#close-date").value=today;
+      $("#close-usage").value="";
+      $("#close-received").value="0";
+      $("#close-confirm").checked=false;
+      $("#inv-confirm").checked=false;
+      $("#close-material").value=state.stockMaterial;
+      $("#inv-material").value=state.stockMaterial;
+      syncStockMaterial();
+    }
+
+    function syncStockMaterial() {
+      if(!state.data) return;
+      const material=$("#close-material").value;
+      state.stockMaterial=material;
+      $("#inv-material").value=material;
+      const item=stockRecord(state.data,material),today=todayString();
+      const isPaper=material==="paper";
+      const noun=isPaper?"原纸":"PE 原料";
+      $("#close-usage-label").textContent=`当日 ${noun} 实际领用量`;
+      $("#close-received-label").textContent=`当日 ${noun} 验收入库量`;
+      $("#close-usage-help").textContent=`只填写${noun}；没有领用填写 0。`;
+      $("#close-confirm-text").textContent=`已核对现场 ${noun} 领用与验收入库记录`;
+      const ready=item.configured && item.stock!=null && item.lastUpdated===today;
+      $("#close-status").textContent=!item.configured?"需先登记实盘":ready?"今日已确认":"待确认";
+      $("#close-status").className=`badge ${ready?"ok":"mid"}`;
+      const stockText=item.stock==null?"尚未录入":`${num(item.stock,3)} 吨`;
+      $("#close-context").innerHTML=`<div class="quote-summary"><div><span>最近确认${noun}库存</span><strong>${stockText}</strong></div><div><span>${noun}仓容上限</span><strong>${item.limit?num(item.limit,1)+" 吨":"未配置"}</strong></div><div><span>数据日期 / 状态</span><strong>${esc(item.lastUpdated||"未知")} · ${!item.configured?"待盘点":item.lastUpdated===today?"已确认":"待日结"}</strong></div></div>`;
+      $("#inv-stock-label").textContent=`现场 ${noun} 实盘库存（吨）`;
+      $("#inv-confirm-text").textContent=`${noun}库存数值已经现场盘点确认`;
+      $("#inv-daily-field").style.display=isPaper?"none":"";
+      $("#inv-daily").disabled=isPaper;
+      $("#inv-stock").value=item.stock??"";
+      if(!isPaper) $("#inv-daily").value=state.data.inventory?.daily_consumption??"";
+      updateClosePreview();
+    }
+
+    function updateClosePreview() {
+      if(!state.data) return;
+      const material=$("#close-material").value;
+      const item=stockRecord(state.data,material),noun=material==="paper"?"原纸":"PE 原料";
+      if(item.stock==null) {
+        $("#close-preview").innerHTML=`<div class="notice warn"><b>尚无实盘基线</b><span>请先展开下方“实盘库存设置”登记${noun}现场库存，再进行每日确认。</span></div>`;
+        return;
+      }
+      const opening=Number(item.stock);
+      const usage=Number($("#close-usage").value||0),received=Number($("#close-received").value||0);
+      const closing=opening-usage+received;
+      const limit=item.limit;
+      const exceeds=limit&&closing>Number(limit);
+      $("#close-preview").innerHTML=`<div class="preview-grid"><div><span>上日确认${noun}库存</span><strong>${num(opening,3)} 吨</strong></div><div><span>${noun}领用 / 验收入库</span><strong>${num(usage,3)} / ${num(received,3)} 吨</strong></div><div><span>本次确认${noun}库存</span><strong style="color:${closing<0||exceeds?"var(--red)":"var(--green)"}">${num(closing,3)} 吨</strong></div></div>${exceeds?'<div class="notice warn" style="margin-top:10px"><b>超过约束</b><span>本次日结数量超过已确认的仓容上限，请核对入库量或仓容参数。</span></div>':""}`;
+    }
+
+    function renderRecords(records) {
+      state.records=records;
+      const quoteRows=Array.isArray(records.quotes)?records.quotes:[];
+      const observationRows=Array.isArray(records.observations)?records.observations:[];
+      const recordCount=quoteRows.length+(records.pe_closes||[]).length+(records.paper_closes||[]).length+observationRows.length;
+      setEntryStatus("#entry-history-status",recordCount?`共 ${recordCount} 条记录，可回看、更正和备份`:"尚无历史记录",recordCount?"ok":"");
+      const rowActions=(onEdit,onDelete)=>`<div class="rec-actions"><button class="btn small ghost" type="button" onclick="${onEdit}">更正</button><button class="btn small ghost danger" type="button" onclick="${onDelete}">删除</button></div>`;
+      const quoteHtml=quoteRows.length?`<div class="data-table-wrap"><table class="data-table"><thead><tr><th>报价日期</th><th>供应商</th><th>牌号</th><th>报价</th><th>有效期至</th><th>价格条件</th><th>操作</th></tr></thead><tbody>${quoteRows.map(row=>{const q=row.quote||{};const editable=Number.isInteger(row.index);return `<tr><td><strong>${esc(q.date||"—")}</strong></td><td>${esc(q.supplier||q.source||"—")}</td><td>${esc(q.brand||"—")}</td><td><strong>${num(q.price,2)} ${esc(q.unit||"元/吨")}</strong></td><td>${esc(q.valid_until||"未记录")}</td><td>${q.tax_included?"含税":"税费未确认"} · ${q.freight_included?"含运费":"运费未确认"}</td><td>${editable?rowActions(`openEditQuote(${row.index})`,`deleteQuoteRecord(${row.index})`):"—"}</td></tr>`;}).join("")}</tbody></table></div>`:'<div class="empty-record">尚未保存企业报价记录。</div>';
+      const stockHtml=(rows,label,material)=>{
+        const list=Array.isArray(rows)?rows:[];
+        if(!list.length) return `<div class="empty-record">尚未保存${label}日结记录。</div>`;
+        return `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>业务日期</th><th>上日库存</th><th>实际领用</th><th>验收入库</th><th>确认库存</th><th>登记时间</th><th>操作</th></tr></thead><tbody>${list.map(row=>{const editable=Number.isInteger(row.index);return `<tr><td><strong>${esc(row.date||"—")}</strong></td><td>${num(row.opening_tons,3)} 吨</td><td>${num(row.usage_tons,3)} 吨</td><td>${num(row.received_tons,3)} 吨</td><td><strong>${num(row.closing_tons,3)} 吨</strong></td><td>${esc(row.recorded_at||"—")}</td><td>${editable?rowActions(`openEditClose('${material}',${row.index})`,`deleteCloseRecord('${material}',${row.index})`):"—"}</td></tr>`;}).join("")}</tbody></table></div>`;
+      };
+      const observationHtml=observationRows.length?`<div class="data-table-wrap"><table class="data-table"><thead><tr><th>业务日期</th><th>当日实际生产</th><th>未销售或未发货成品</th><th>订单或交货压力</th><th>判断版本</th><th>最后记录时间</th></tr></thead><tbody>${observationRows.map(row=>`<tr><td><strong>${esc(row.date||"—")}</strong></td><td>${esc(observationLabels.production[row.production]||"—")}</td><td>${esc(observationLabels.finished_goods[row.finished_goods]||"—")}</td><td>${esc(observationLabels.orders[row.orders]||"—")}</td><td>${row.revision_count>1?`第 ${row.revision_count} 版，保留原判断`:"第 1 版"}</td><td>${esc(String(row.recorded_at||"—").replace("T"," ").slice(0,16))}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty-record">尚未保存经营观察。没有记录表示未知，不代表生产、成品或订单正常。</div>';
+      $("#records-content").innerHTML=`
+        <section class="history-block"><div class="history-head"><h3>每日经营观察</h3><span class="badge neutral">${observationRows.length} 天</span></div>${observationHtml}</section>
+        <section class="history-block"><div class="history-head"><h3>企业报价记录</h3><span class="badge neutral">${quoteRows.length} 条</span></div>${quoteHtml}</section>
+        <section class="history-block"><div class="history-head"><h3>PE 原料库存日结</h3><span class="badge neutral">${(records.pe_closes||[]).length} 条</span></div>${stockHtml(records.pe_closes,"PE 原料库存","pe")}</section>
+        <section class="history-block"><div class="history-head"><h3>原纸库存日结</h3><span class="badge neutral">${(records.paper_closes||[]).length} 条</span></div>${stockHtml(records.paper_closes,"原纸库存","paper")}</section>`;
+      syncObservationForm();
+    }
+
+    function syncObservationForm() {
+      const dateInput=$("#observation-date");
+      if(!dateInput) return;
+      if(!dateInput.value) dateInput.value=todayString();
+      const row=(state.records?.observations||[]).find(item=>item.date===dateInput.value);
+      ["production","finished_goods","orders"].forEach(name=>{
+        $$(`input[name="${name}"]`).forEach(input=>{ input.checked=Boolean(row&&input.value===row[name]); });
+      });
+      const status=$("#observation-status");
+      status.textContent=!row?"该日未记录":row.revision_count>1?`已记录 · 第 ${row.revision_count} 版`:"该日已记录";
+      status.className=`badge ${row?"ok":"neutral"}`;
+      setEntryStatus("#entry-observation-status",row?`${dateInput.value} 已记录${row.revision_count>1?` · 第 ${row.revision_count} 版`:""}`:`${dateInput.value} 尚未记录，点击填写`,row?"ok":"wait");
+    }
+
+    function downloadRecords() {
+      if(!state.records){ toast("记录尚未加载完成","error"); return; }
+      const blob=new Blob([JSON.stringify(state.records,null,2)],{type:"application/json;charset=utf-8"});
+      const url=URL.createObjectURL(blob),link=document.createElement("a");
+      link.href=url; link.download=`东嘉采购记录_${todayString()}.json`; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+      toast("完整记录备份已下载");
+    }
+
+    function recordByIndex(list,index) {
+      return (Array.isArray(list)?list:[]).find(row=>row.index===index);
+    }
+
+    function openEditQuote(index) {
+      const row=recordByIndex(state.records?.quotes,index);
+      if(!row) { toast("记录已更新，请刷新后重试","error"); return; }
+      const q=row.quote||{};
+      state.editing={kind:"quote",index};
+      $("#edit-title").textContent="更正企业报价";
+      $("#edit-sub").textContent="最后一条报价同时是当前有效报价，改完立即重新核算成本。";
+      $("#edit-body").innerHTML=`<form id="edit-form" autocomplete="off">
+        <div class="form-grid">
+          <div class="field"><label for="eq-date">报价日期</label><input id="eq-date" name="quote_date" type="date" required value="${esc(q.date||"")}"></div>
+          <div class="field"><label for="eq-valid">有效期至</label><input id="eq-valid" name="valid_until" type="date" required value="${esc(q.valid_until||"")}"></div>
+          <div class="field"><label for="eq-supplier">供应商</label><input id="eq-supplier" name="supplier" maxlength="80" required value="${esc(q.supplier||q.source||"")}"></div>
+          <div class="field"><label for="eq-brand">PE 牌号</label><input id="eq-brand" name="brand" maxlength="80" required value="${esc(q.brand||"")}"></div>
+          <div class="field"><label for="eq-price">供应商报价</label><input id="eq-price" name="price" type="number" min="0.01" step="0.01" inputmode="decimal" required value="${Number(q.price)>0?Number(q.price):""}"></div>
+          <div class="field"><label for="eq-unit">计价单位</label><select id="eq-unit" name="unit"><option value="元/吨" selected>元/吨</option><option value="元/公斤">元/公斤</option></select><small>历史报价统一按元/吨保存。</small></div>
+        </div>
+        <div class="checks">
+          <label class="check"><input id="eq-tax" type="checkbox" ${q.tax_included?"checked":""}>报价已含税费</label>
+          <label class="check"><input id="eq-freight" type="checkbox" ${q.freight_included?"checked":""}>报价已含运费</label>
+          <label class="check"><input id="eq-confirm" type="checkbox" required>已核对更正后的报价内容</label>
+        </div>
+        <p class="edit-note">保存后用新值覆盖这一条记录，原值写入更正记录留痕。删除记录请回到列表点“删除”。</p>
+        <div class="form-actions"><div id="edit-message" class="form-message">保存后立即生效。</div><div class="edit-buttons"><button class="btn" type="button" onclick="closeEdit()">取消</button><button class="btn primary" type="submit">保存更正</button></div></div>
+      </form>`;
+      bindEditForm();
+      $("#edit-dialog").showModal();
+    }
+
+    function openEditClose(material,index) {
+      const list=material==="paper"?state.records?.paper_closes:state.records?.pe_closes;
+      const row=recordByIndex(list,index);
+      if(!row) { toast("记录已更新，请刷新后重试","error"); return; }
+      const noun=material==="paper"?"原纸":"PE 原料";
+      state.editing={kind:"close",material,index};
+      $("#edit-title").textContent=`更正${noun}库存日结`;
+      $("#edit-sub").textContent=`业务日期 ${row.date||"—"} 的日结记录`;
+      $("#edit-body").innerHTML=`<form id="edit-form" autocomplete="off">
+        <div class="form-grid">
+          <div class="field"><label for="ec-date">业务日期</label><input id="ec-date" name="activity_date" type="date" required value="${esc(row.date||"")}"></div>
+          <div class="field"><label for="ec-closing">原确认库存</label><input id="ec-closing" type="text" disabled value="${num(row.closing_tons,3)} 吨"></div>
+          <div class="field"><label for="ec-usage">${noun}实际领用量（吨）</label><input id="ec-usage" name="usage_tons" type="number" min="0" step="0.001" inputmode="decimal" required value="${Number(row.usage_tons||0)}"></div>
+          <div class="field"><label for="ec-received">${noun}验收入库量（吨）</label><input id="ec-received" name="received_tons" type="number" min="0" step="0.001" inputmode="decimal" required value="${Number(row.received_tons||0)}"></div>
+        </div>
+        <div class="checks"><label class="check"><input id="ec-confirm" type="checkbox" required>已核对更正后的实际领用与验收入库</label></div>
+        <p class="edit-note">保存后，这一天以及之后各日的“上日库存”“确认库存”会按实际领用与验收入库自动重新连锁计算；原值写入更正记录留痕。</p>
+        <div class="form-actions"><div id="edit-message" class="form-message">同一业务日期只能有一条日结记录。</div><div class="edit-buttons"><button class="btn" type="button" onclick="closeEdit()">取消</button><button class="btn primary" type="submit">保存更正</button></div></div>
+      </form>`;
+      bindEditForm();
+      $("#edit-dialog").showModal();
+    }
+
+    function closeEdit() {
+      const dialog=$("#edit-dialog");
+      if(dialog.open) dialog.close();
+      state.editing=null;
+    }
+
+    function bindEditForm() {
+      const form=$("#edit-form");
+      if(!form) return;
+      form.addEventListener("submit",async event=>{
+        event.preventDefault();
+        const editing=state.editing;
+        if(!editing) return;
+        const button=event.submitter;
+        busy(button,true,"保存中…");
+        try {
+          let okMessage;
+          if(editing.kind==="quote") {
+            const result=await postJSON("/api/quote/update",{index:editing.index,price:$("#eq-price").value,unit:$("#eq-unit").value,brand:$("#eq-brand").value,supplier:$("#eq-supplier").value,quote_date:$("#eq-date").value,valid_until:$("#eq-valid").value,tax_included:$("#eq-tax").checked,freight_included:$("#eq-freight").checked,confirmed:$("#eq-confirm").checked});
+            okMessage=`报价记录已更正：${num(result.quote.price,2)} 元/吨，有效期至 ${result.quote.valid_until}`;
+          } else {
+            const url=editing.material==="paper"?"/api/paper-inventory/close/update":"/api/inventory/close/update";
+            const result=await postJSON(url,{index:editing.index,activity_date:$("#ec-date").value,usage_tons:$("#ec-usage").value,received_tons:$("#ec-received").value,confirmed:$("#ec-confirm").checked});
+            okMessage=`${result.record.date} 日结已更正，确认库存 ${num(result.record.closing_tons,3)} 吨`;
+            if(!result.snapshot_updated) okMessage+="；当前库存快照与日结不一致，未自动改动，请核对";
+          }
+          closeEdit();
+          toast(okMessage);
+          await loadData();
+        } catch(error) {
+          message("#edit-message",error.message,"error");
+          toast(error.message,"error");
+        } finally {
+          busy(button,false);
+        }
+      });
+    }
+
+    async function deleteQuoteRecord(index) {
+      if(!confirm("确定删除这条报价记录？删除后不可恢复，原值只保留在更正记录里。")) return;
+      try {
+        await postJSON("/api/quote/delete",{index,confirmed:true});
+        toast("报价记录已删除");
+        await loadData();
+      } catch(error) { toast(error.message,"error"); }
+    }
+
+    async function deleteCloseRecord(material,index) {
+      const noun=material==="paper"?"原纸":"PE 原料";
+      if(!confirm(`确定删除这条${noun}日结记录？删除后之后各日库存会自动重新计算，且不可恢复，原值只保留在更正记录里。`)) return;
+      const url=material==="paper"?"/api/paper-inventory/close/delete":"/api/inventory/close/delete";
+      try {
+        await postJSON(url,{index,confirmed:true});
+        toast(`${noun}日结记录已删除`);
+        await loadData();
+      } catch(error) { toast(error.message,"error"); }
+    }
+
+    function renderAll(data) {
+      state.data=data;
+      $("#today-content").innerHTML=renderToday(data);
+      $("#market-content").innerHTML=renderMarket(data);
+      $("#cost-content").innerHTML=renderCost(data);
+      renderData(data);
+      bindPriceChart();
+    }
+
+    async function loadData() {
+      if(state.loading) return;
+      state.loading=true;
+      $("#error-bar").style.display="none";
+      try {
+        const [response,recordsResponse]=await Promise.all([
+          fetch("/api/analysis",{cache:"no-store"}),
+          fetch("/api/records",{cache:"no-store"})
+        ]);
+        const data=await response.json();
+        if(!response.ok||data.error) throw new Error(data.error||"分析接口返回异常");
+        renderAll(data);
+        const records=await recordsResponse.json();
+        if(recordsResponse.ok&&!records.error) renderRecords(records);
+        else $("#records-content").innerHTML='<div class="empty-record">记录读取失败，请稍后刷新。</div>';
+      } catch(error) {
+        const bar=$("#error-bar");bar.textContent="数据读取失败："+error.message+"。请确认本地服务正在运行。";bar.style.display="block";
+      } finally { state.loading=false; }
+    }
+
+    async function postJSON(url,payload) {
+      const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const data=await response.json().catch(()=>({message:"服务返回内容无法解析"}));
+      if(!response.ok||data.status==="error") throw new Error(data.message||"提交失败");
+      return data;
+    }
+
+    $("#quote-form").addEventListener("submit",async event=>{
+      event.preventDefault(); const button=event.submitter; busy(button,true,"保存中…");
+      try {
+        const result=await postJSON("/api/quote",{price:$("#quote-price").value,unit:$("#quote-unit").value,brand:$("#quote-brand").value,supplier:$("#quote-supplier").value,quote_date:$("#quote-date").value,valid_until:$("#quote-valid").value,tax_included:$("#quote-tax").checked,freight_included:$("#quote-freight").checked,confirmed:$("#quote-confirm").checked});
+        message("#quote-message",`报价已保存：${num(result.quote.price,2)} 元/吨，有效期至 ${result.quote.valid_until}`,"ok");toast("企业报价已更新");
+        await loadData();
+        liveGuideAfterSave("quote_saved");
+      } catch(error) { message("#quote-message",error.message,"error");toast(error.message,"error");liveGuideError(error.message); }
+      finally { busy(button,false); }
+    });
+    $("#close-form").addEventListener("submit",async event=>{
+      event.preventDefault(); const button=event.submitter; busy(button,true,"保存中…");
+      const material=$("#close-material").value,noun=material==="paper"?"原纸":"PE 原料";
+      const url=material==="paper"?"/api/paper-inventory/close":"/api/inventory/close";
+      try {
+        const result=await postJSON(url,{activity_date:$("#close-date").value,usage_tons:$("#close-usage").value,received_tons:$("#close-received").value,confirmed:$("#close-confirm").checked});
+        message("#close-message",`${result.record.date} ${noun}日结已保存，确认库存 ${num(result.record.closing_tons,3)} 吨。`,"ok");toast(`${noun}库存日结已保存`);
+        await loadData();
+        liveGuideAfterSave("inventory_saved");
+      } catch(error) { message("#close-message",error.message,"error");toast(error.message,"error");liveGuideError(error.message); }
+      finally { busy(button,false); }
+    });
+    $("#inventory-form").addEventListener("submit",async event=>{
+      event.preventDefault(); const button=event.submitter; busy(button,true,"保存中…");
+      const material=$("#inv-material").value,noun=material==="paper"?"原纸":"PE 原料";
+      try {
+        let result;
+        if(material==="paper") {
+          result=await postJSON("/api/paper-inventory",{paper_stock_tons:$("#inv-stock").value,confirmed:$("#inv-confirm").checked});
+        } else {
+          result=await postJSON("/api/inventory",{pe_stock_tons:$("#inv-stock").value,daily_consumption:$("#inv-daily").value,confirmed:$("#inv-confirm").checked});
+        }
+        const savedStock=material==="paper"?result.inventory.paper_stock_tons:result.inventory.pe_stock_tons;
+        message("#inventory-message",`${noun}实盘库存已保存：${num(savedStock,3)} 吨。`,"ok");toast(`${noun}实盘库存已更新`);
+        await loadData();
+      } catch(error) { message("#inventory-message",error.message,"error");toast(error.message,"error"); }
+      finally { busy(button,false); }
+    });
+    $("#observation-form").addEventListener("submit",async event=>{
+      event.preventDefault(); const button=event.submitter; busy(button,true,"保存中…");
+      const production=$('input[name="production"]:checked')?.value;
+      const finishedGoods=$('input[name="finished_goods"]:checked')?.value;
+      const orders=$('input[name="orders"]:checked')?.value;
+      try {
+        const result=await postJSON("/api/observations",{activity_date:$("#observation-date").value,production,finished_goods:finishedGoods,orders});
+        const saved=result.observation;
+        const text=saved.unchanged?"该日判断已经保存，无需重复提交":saved.revision_count>1?`已更新该日判断并保留原记录，当前为第 ${saved.revision_count} 版`:"经营观察已保存；该记录是管理判断，不会自动改变采购数量";
+        message("#observation-message",text,"ok");toast("经营观察已保存");
+        await loadData();
+      } catch(error) { message("#observation-message",error.message,"error");toast(error.message,"error"); }
+      finally { busy(button,false); }
+    });
+    $("#observation-date").addEventListener("change",syncObservationForm);
+    $("#close-usage").addEventListener("input",updateClosePreview);
+    $("#close-received").addEventListener("input",updateClosePreview);
+    $("#close-material").addEventListener("change",syncStockMaterial);
+    $("#inv-material").addEventListener("change",()=>{$("#close-material").value=$("#inv-material").value;syncStockMaterial();});
+    $("#quote-date").addEventListener("change",()=>{if($("#quote-valid").value<$("#quote-date").value)$("#quote-valid").value=addDays($("#quote-date").value,7);});
+
+    $("#mobile-date").textContent=todayString();
+    $("#observation-date").value=todayString();
+    activateView(location.hash.slice(1)||"today");
+    loadData().then(maybeStartLiveGuide);
+    setInterval(()=>{
+      const view=location.hash.slice(1)||"today";
+      if(document.visibilityState==="visible"&&["today","market"].includes(view)) loadData();
+    },300000);
+  </script>
 </body>
 </html>
